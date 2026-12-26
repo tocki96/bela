@@ -63,6 +63,12 @@ for(const mode of ["3", "2"]){
   const V = { me: 0, mode, n, first: 0, must: false, hand: h, trump: 0, caller: 1, trick: [], done, pts, won, bela: -1, shown: [], decl: z(), tossed: [], size: Array(n).fill(9), moved: [], up: null, down: null };
   const m = Array.from({ length: 20 }, (_, i) => G.chooseCard(V, i & 1 ? 1 : 2)).filter(c => c === C("Z 9")).length; assert(m > 14, `desetka na asu, ${mode}: ${m}/20`);
 }
+// zvaču se ne izlazi u adut ni u dvoje ni u troje; na sječen štih zvača ide najmanja karta
+for(const mode of ["3", "2"]){
+  const n = +mode, z = () => Array(n).fill(0), V = (h, o) => Object.assign({ me: 0, mode, n, first: 0, must: false, hand: cs(h), trump: 0, caller: 1, trick: [], done: [], pts: z(), won: z(), bela: -1, shown: [], decl: z(), tossed: [], size: Array(n).fill(10), moved: [], up: null, down: null }, o);
+  for(const h of ["H 7,H 8,H 10,H Q,H K,B 7,B 8,Z 8,Ž 9,Ž 7", "H D,H 7,H 8,B 7,B 9,Z 7,Z 8,Z 9,Ž 7,Ž 9"]) for(let i = 0; i < 12; i++) assert(G.chooseCard(V(h), i & 1 ? 1 : 2) >> 3, "adut zvaču, " + mode);
+  if(n > 2) for(let i = 0; i < 12; i++) eq(G.chooseCard(V("Z A,Z 10,Z 8,H D,B 7,B 8,B 9,Ž 7,Ž 8,Ž 9", { trick: [{ p: 1, c: C("Z K") }, { p: 2, c: C("H 7") }], caller: 2, size: [10, 9, 9] }), 1), C("Z 8"));
+}
 /* Potez ovisi samo o onome što igrač vidi: zamijenim skrivene karte pa mora ispasti isto. */
 const R = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 let swapped = 0;

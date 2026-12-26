@@ -87,6 +87,7 @@ for(let g = 0; g < 12; g++){
   }
   assert.strictEqual(S.phase, "over");
 }
+const red = (p, s) => cs(s).map((c, i) => ({ p: (p + i) & 3, c }));
 // partner zvao na mus: ne podigrava, a devetku čuva dok je dečko vani
 let suhih = 0, svih = 0;
 const mus = (h, o, l = 1) => Array.from({ length: 15 }, () => B.chooseCard(Object.assign({ me: 2, hand: cs(h), trump: 0, caller: 0, forced: true, trick: [], done: [], pts: [0, 0], won: [0, 0], bela: -1, shown: [], declPts: [0, 0] }, o), l));
@@ -102,6 +103,22 @@ for(const me of [1, 2, 3]){
   for(const h of ["H D,H 7,B 7,B 8,Z 7,Z 8,Ž 7,Ž 9", "H 9,H 7,B 7,B A,Z 7,Z 8,Ž 7,Ž 9", "H A,H 8,B 7,B 8,Z 7,Z 8,Ž 7,Ž 9", "H K,H 8,B 7,B 8,Z 7,Z 8,Ž 7,Ž 9"]) for(const l of [1, 3]) assert(mus(h, { me }, l).every(c => c >> 3), `${me}: ${h}`);
   assert(mus("H D,H 9,H A,H 7,B A,B 10,Z A,Z 10", { me }, 2).some(c => c >> 3 === 0), "s tri najjača aduta smije: " + me);
 }
+// protivnik zvača ne izlazi u adut ni kad je zvač zvao sam od sebe, koliko god aduta imao; partner na musu ne smije ni s dva jaka
+for(const l of [1, 2.5]) for(const forced of [true, false]) for(const me of [1, 3]){
+  for(const h of ["H 7,H 8,H 10,H Q,H K,B 7,Z 8,Ž 9", "H D,H 7,H 8,H 10,B 7,Z 7,Ž 7,Ž 9", "H 9,H 8,H K,B 7,B 8,Z 7,Ž 7,Ž 9", "H A,H 10,B 7,B 8,Z 7,Z 8,Ž 7,Ž 9"]) assert(mus(h, { me, forced }, l).every(c => c >> 3), `protivnik ${me}, mus ${forced}: ${h}`);
+  assert(mus("H 7,H 8,H 10,H Q,H K", { me, forced, done: [1, 2, 3].map(() => red(0, "Z 7,Z 8,Z 9,Z D")) }, l).every(c => c >> 3 === 0));      // nema drugih karata
+}
+for(const h of ["H D,H 9,B 7,B 8,Z 7,Z 8,Ž 7,Ž 9", "H 9,H A,H 7,B 8,Z 7,Z 8,Ž 7,Ž 9"]) assert(mus(h, {}, 2).every(c => c >> 3), "partner na musu: " + h);
+{ // adut je već igran: smije samo najjačim preostalim
+  const V = { me: 1, trump: 0, caller: 0, done: [red(0, "H D,H 7,H 8,H 9")] }, D = h => B.deduce(Object.assign({ trick: [], shown: [], bela: -1, hand: cs(h) }, V)), f = (h, top) => B.foeLead(Object.assign({ hand: cs(h) }, V), cs(h), D(h), c => c === C(top));
+  assert.deepStrictEqual(f("H A,H 10,B 7", "H A"), cs("H A,B 7")); assert.deepStrictEqual(f("H 10,H Q,B 7", "H A"), cs("B 7"));
+}
+// protivnik je presjekao: na štih ide najmanja karta tražene boje; partnerov štih i nesječen štih to ne dira
+const sijece = (h, tr, o) => mus(h, Object.assign({ me: 2, caller: 1, forced: false, trick: red(o?.first ?? 0, tr) }, o), 1);
+for(const caller of [0, 1, 2, 3]) assert(sijece("Z A,Z 10,Z 8,Z 9,H D", "Z K,H 7", { caller }).every(c => c === C("Z 8")));
+assert(sijece("Z A,Z 10,H D", "Z 9,Z K,H 7", { first: 3 }).every(c => c === C("Z 10")));
+assert(sijece("B A,H 9,H 7,B 7", "Z K,H 8").every(c => c === C("H 9")));                                      // nema tražene boje: siječe, i to jače
+assert(sijece("Z A,Z 10,Z 8,B 7,B 8,B 9,Ž 7,Ž 8", "Z 9,H 7,Z 7", { first: 3 }).some(c => c !== C("Z 8")));                      // presjekao je partner: smije mu dati bodove
 // niz do asa koji nije adut: as ide odmah, i kad je zvao partner ili protivnik; ako je ta boja adut, pravilo ne vrijedi
 for(const caller of [0, 1, 2, 3]) for(const h of ["Z Q,Z K,Z A,H 7,H 8,B 7,B 8,Ž 9", "Z D,Z Q,Z K,Z A,H 7,H D,B 8,Ž 9"]){
   assert(mus(h, { caller, forced: false }, 2).every(c => c === C("Z A")), caller + ": " + h);
@@ -111,7 +128,7 @@ assert.deepStrictEqual(B.topRun({ hand: cs("Z A,H 7"), trump: 0, me: 2, done: [[
 assert.deepStrictEqual(B.topRun({ hand: cs("Z A,Z K,H 7"), trump: 0, me: 2, done: [] }), []);
 
 // protivniku je na našeg asa pala desetka: te boje više nema, pa je vodim opet, najmanjom kartom, da potroši adut; vrijedi za sve igrače
-const red = (p, s) => cs(s).map((c, i) => ({ p: (p + i) & 3, c })), suho = done => B.dry({ trump: 0, me: 2, trick: [], done }).map(x => [x.p, x.s, x.by, x.ace]);
+const suho = done => B.dry({ trump: 0, me: 2, trick: [], done }).map(x => [x.p, x.s, x.by, x.ace]);
 assert.deepStrictEqual(suho([red(2, "Z A,Z 10,Z 7,Z 8")]), [[3, 2, 2, true]]);
 assert.deepStrictEqual(suho([red(2, "Z A,Z 7,Z 10,Z 8")]), []);                                              // partner daje bodove, to ništa ne znači
 assert.deepStrictEqual(suho([red(2, "Z K,Z 10,Z 7,Z 8")]), []);                                              // desetkom je morao prebiti kralja
