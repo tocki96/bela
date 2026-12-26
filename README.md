@@ -2,7 +2,7 @@
 
 Hrvatska kartaška igra bela za mobitel i računalo: https://tocki96.github.io/bela/
 
-Igra se u četvero, u troje, u dvoje i otvorena, protiv računala ili s prijateljima. Radi i bez interneta.
+Igra se u četvero, u troje, u dvoje i otvorena, protiv računala ili s prijateljima. Radi i bez interneta. Natpisi mogu biti na hrvatskom ili engleskom.
 
 ## Instalacija
 - **Android:** otvori stranicu, stisni **Instaliraj** i skini `Bela.apk`. Aplikacija poslije sama pita za novu verziju.
@@ -16,6 +16,7 @@ Igra se u četvero, u troje, u dvoje i otvorena, protiv računala ili s prijatel
 | `solo.js` | isto za igru u troje, u dvoje i otvorenu |
 | `game.js`, `index.html` | stol, prozori i tijek igre |
 | `uci.js` | lekcije i savjeti za početnike |
+| `tekst.js` | pravila i česta pitanja na hrvatskom i engleskom; kratki natpisi su u kodu kao `L("hrvatski", "engleski")` |
 | `net.js` | igra s prijateljima: mjesta za stolom i poruke |
 | `inet.js` | veza preko interneta: šifrirane poruke preko javnih MQTT posrednika, bez vlastitog poslužitelja |
 | `cards.js`, `cards/` | slike karata, porijeklo i licence su u `cards/IZVOR.txt` |

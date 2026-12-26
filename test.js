@@ -191,7 +191,7 @@ function match(lv, dealer, at = [10, 10]){
 /* Broj verzije mora svugdje biti isti, inače preglednik ili aplikacija ne prepoznaju novu verziju. */
 {
   const f = n => require("fs").readFileSync(__dirname + "/" + n, "utf8"), { v, n: level } = JSON.parse(f("verzija.json"));
-  assert.deepStrictEqual(f("index.html").match(/\?v=[\d.]+/g), Array(7).fill("?v=" + v));
+  assert.deepStrictEqual(f("index.html").match(/\?v=[\d.]+/g), Array(8).fill("?v=" + v));
   assert(f("game.js").includes(`VERSION = "${v}"`) && f("sw.js").includes(`V = "${v}"`) && f("android/AndroidManifest.xml").includes(`versionName="${v}"`));
   assert(f("android/src/hr/bela/igra/MainActivity.java").includes(`int LEVEL = ${level};`));      // inače se aplikacija ne bi znala ažurirati
 }
