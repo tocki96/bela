@@ -1,6 +1,6 @@
 /* Prikaz i tijek igre. Pravila su u engine.js, slike karata u cards.js. */
 {
-const VERSION = "2.9";                          // isti broj je u index.html, sw.js, verzija.json i AndroidManifest.xml (provjerava test.js)
+const VERSION = "2.91";                          // isti broj je u index.html, sw.js, verzija.json i AndroidManifest.xml (provjerava test.js)
 const $ = id => document.getElementById(id), B = Bela, KEY = "bela-igra-1", NETKEY = "bela-mreza-1", OPT = "bela-postavke-1";
 const load = k => { try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } };
 const store = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
@@ -14,11 +14,11 @@ if(!KINDS[O.mode]) O.mode = "";
 const solo = () => !!(S && S.mode), E = () => solo() ? BelaSolo : B, ps = () => S.hands.map((_, i) => i), side = p => solo() ? p : p & 1, tricksIn = () => solo() ? BelaSolo.MODE[S.mode].tricks : 8;
 const at = p => solo() ? BelaSolo.MODE[S.mode].at[p] : p;                                  // mjesto za stolom: 0 dolje, 1 desno, 2 gore, 3 lijevo
 const raw = p => String(p && Net.role ? Net.name(p) : O.names[at(p)]), N = p => esc(raw(p)), me = () => O.names[0] === "Ti";
-let S = null, says = {}, timer = 0, fresh = -1, warn = "", showWin = false, playing = false, askBela = -1;
+let S = null, says = {}, timer = 0, fresh = -1, warn = "", showWin = false, playing = false, askBela = -1, askMeld = -1;      // karta na koju je igrač stisnuo, a pitanje o beli ili zvanju još čeka
 let picks = [], tip = null, tipFor = "", tipT;         // picks: karte za odbacivanje u troje; tip: savjet za potez tipFor
 let hold = null, holdId = 0, sent = false;       // hold: svi živi igrači moraju potvrditi prozor; sent: gost čeka odgovor na svoj potez
 /* Spremljeno stanje koje se može nastaviti: partija u tijeku ili nedovršen meč između dvije partije. */
-const usable = s => { if(!s || !Array.isArray(s.hands) || (s.mode ? s.v !== 2 || !KINDS[s.mode] : s.v !== 1)) return null; s.match ||= [0, 0]; return s.counted && (s.mode ? BelaSolo : B).matchOver(s.match) ? null : s; };
+const usable = s => { if(!s || !Array.isArray(s.hands) || (s.mode ? s.v !== 2 || !KINDS[s.mode] : s.v !== 1)) return null; s.match ||= [0, 0]; return s.counted && (s.mode ? BelaSolo : B).matchOver(s.match) ? null : s.mode ? BelaSolo.renew(s) : s; };
 const keyOf = (m, key = KEY) => m ? key + "-" + m : key, keep = () => { if(!guest()) store(keyOf(S.mode, Net.role ? NETKEY : KEY), S); };      // svaka vrsta igre ima svoju spremljenu partiju
 const wait = () => [0, 1500, 900, 450][O.speed], suitTxt = s => B.SUITS[s] + " " + Cards.icon(s);
 const later = (f, ms) => { clearTimeout(timer); timer = setTimeout(f, ms); };
@@ -60,17 +60,18 @@ const sides = () => solo() ? ps() : [0, 1], sideName = i => solo() ? N(i) : ["Mi
 const DECK = `<em class="dl"><span>${"<i></i>".repeat(3)}</span>miješa</em>`;
 const calls = p => youAre(p) ? "Ti zoveš" : N(p) + " zove", acc = t => B.SUITS_ACC[t];      // „Štef zove bundevu”
 /* Što je tko rekao zapisuje se kao podatak, da ga svaki mobitel ispiše iz svojeg kuta. */
-const sayTxt = (p, x) => x.k === "pass" ? (p ? N(p) + ": dalje" : "Dalje") : x.k === "call" ? `${calls(p)} ${acc(x.t)} ${Cards.icon(x.t)}` : x.k === "decl" ? x.d.map(d => `${d[0]} ${d[1]}`).join("<br>") : "Bela! 20";
+const sayTxt = (p, x) => x.k === "pass" ? (p ? N(p) + ": dalje" : "Dalje") : x.k === "call" ? `${calls(p)} ${acc(x.t)} ${Cards.icon(x.t)}` : x.k === "decl" ? x.d.map(d => `${d[0]} ${d[1]}${d[2] >= 0 ? " " + Cards.icon(d[2]) : ""}`).join("<br>") : "Bela! 20";
 /* Koliko strana i ima u zvanjima u ovom dijeljenju, zajedno sa zvanom belom. */
-const declOf = i => S.declW >= 0 && side(S.declW) === i ? S.decl.reduce((s, d, p) => side(p) === i ? d.reduce((a, x) => a + x.v, s) : s, 0) : 0;
+const isOpen = () => S.mode === "o", counts = i => isOpen() || (S.declW >= 0 && side(S.declW) === i);      // u otvorenoj vrijede zvanja obojice
+const declOf = i => counts(i) ? S.decl.reduce((s, d, p) => side(p) === i ? d.reduce((a, x) => a + x.v, s) : s, 0) : 0;
 const called = i => declOf(i) + (S.bela >= 0 && side(S.bela) === i ? 20 : 0);
 function render(){
-  const live = S.phase !== "score" && S.phase !== "over", open = S.mode === "o";
+  const live = S.phase !== "score" && S.phase !== "over", open = isOpen();
   $("app").className = solo() ? "solo m" + S.mode : "";
   $("score").innerHTML = `<div class="hd"><span>${svg("tab")}Ukupno do ${S.target}</span><span>Igra</span></div>` + sides().map(i =>
     `<div class="tm${i ? "" : " us"}"><b>${sideName(i)}</b><b class="tot">${S.scores[i]}</b><span>${live ? S.pts[i] : 0}${live && called(i) ? ` <em>(${called(i)})</em>` : ""}</span><i class="pips" role="img" aria-label="Dobivene partije: ${S.match[i]}">${Array.from({ length: Math.max(3, ...S.match) }, (_, k) => `<em${k < S.match[i] ? ' class="w"' : ""}></em>`).join("")}</i>${bar(S.scores[i])}</div>`).join("");
   $("tr").innerHTML = S.trump >= 0 ? `${Cards.icon(S.trump)}<span>${calls(S.caller)} ${acc(S.trump)}</span>` : "";
-  $("last").disabled = !ours().length; $("decls").disabled = S.declW < 0;
+  $("last").disabled = !ours().length; $("decls").disabled = !sides().some(declOf);
   sndBtn();
   const w = showWin && S.trick.length ? B.best(S.trick, S.trump).p : -1, busy = live;
   $("plane").innerHTML = (S.trump >= 0 ? `<div class="sign">${Cards.icon(S.trump)}</div>` : "")
@@ -79,13 +80,13 @@ function render(){
     + S.trick.map(x => `<div class="card t${at(x.p)}${x.c === fresh ? " new" : ""}${x.p === w ? " win" : ""}">${Cards.face(x.c)}</div>`).join("");
   $("says").innerHTML = ps().map(p => says[p] ? `<div class="say s${at(p)}">${sayTxt(p, says[p])}</div>` : "").join("");
   fresh = -1;
-  const mine = S.phase === "play" && S.turn === 0 && !sent && !hold, ok = mine ? B.legal(S.hands[0], S.trick, S.trump) : [];
-  const tossing = S.phase === "toss" && !S.turn && !sent, help = O.help && !Net.role && advise(), h = open ? S.up[0].map((c, i) => ({ c, i })) : sorted(S.hands[0]).map(c => ({ c })).concat(S.talon[0].map(() => ({ c: -1 })));
+  const my = S.phase === "play" && S.turn === 0 && !sent && !hold, melds = my ? myMelds() : [], mine = my && !melds.length, ok = mine ? B.legal(S.hands[0], S.trick, S.trump) : [];
+  const tossing = S.phase === "toss" && !S.turn && !sent, help = O.help && !Net.role && advise(), h = open ? places(0).map(i => ({ c: S.up[0][i], i })) : sorted(S.hands[0]).map(c => ({ c })).concat(S.talon[0].map(() => ({ c: -1 })));
   const top = open ? 4 : h.length > 4 ? Math.ceil(h.length / 2) : 9, wide = open || !solo() ? 8 : Math.max(10, h.length); $("app").style.setProperty("--pc", wide / 2); $("app").style.setProperty("--lc", wide);
   $("hand").innerHTML = h.map((x, i) => {
-    const picked = (x.c === askBela && x.c >= 0) || picks.includes(x.c);
-    const cl = (i >= top ? "r2 " : "") + (mine ? ok.includes(x.c) ? "go" : "no" : tossing ? "go" : "") + (picked ? " pick" : "") + (help && help.cards.includes(x.c) && !picked ? " tip" : "") + (open && S.down[0][i] >= 0 ? " un" : "");
-    if(open && x.c < 0) return (i === top ? '<i class="br"></i>' : "") + '<span class="gap"></span>';
+    const picked = (x.c >= 0 && (x.c === askBela || x.c === askMeld || (melds.length && melds.some(d => d.cards.includes(x.c))))) || picks.includes(x.c);
+    const cl = (i >= top ? "r2 " : "") + (mine ? ok.includes(x.c) ? "go" : "no" : tossing ? "go" : "") + (picked ? " pick" : "") + (help && help.cards.includes(x.c) && !picked ? " tip" : "") + (open && S.down[0][x.i] >= 0 ? " un" : "");
+    if(open && x.c < 0) return (i === top ? '<i class="br"></i>' : "") + `<span class="gap${i >= top ? " r2" : ""}">${S.down[0][x.i] >= 0 ? Cards.back : ""}</span>`;
     return (i === top ? '<i class="br"></i>' : "") + (x.c < 0 ? `<button class="${cl}" disabled aria-label="Neotkrivena karta">${Cards.back}</button>` : `<button class="${cl}" data-c="${x.c}" aria-label="${B.cardName(x.c)}">${Cards.face(x.c)}</button>`);
   }).join("");
   let m = "", b = "";
@@ -104,6 +105,9 @@ function render(){
     const d = S.turn || open ? [] : B.findDecl(S.hands[0]);
     if(d.length){ m = "Imaš zvanje: " + d.map(x => `${x.name.toLowerCase()} (${x.v})`).join(", "); b = '<button class="main" data-decl="1">Zovi</button><button data-decl="0">Prešuti</button>'; }
     else m = "Zvanja…";
+  } else if(melds.length){
+    const v = melds.reduce((s, d) => s + d.v, 0); m = (askMeld < 0 ? "Imaš zvanje: " : "Ta karta je u zvanju: ") + meldTxt(melds);
+    b = `<button class="main" data-meld="1">Zovi (${v})</button><button data-meld="0">${askMeld < 0 ? "Kasnije" : "Baci bez zvanja"}</button>`;
   } else if(askBela >= 0){ m = "Imaš belu. Zoveš li je?"; b = '<button class="main" data-bela="1">Zovi belu (20)</button><button data-bela="0">Prešuti</button>'; }
   else if(S.phase === "play") m = warn || (S.turn ? N(S.turn) + " igra…" : S.trick.length ? "Ti si na redu." : "Ti počinješ štih.");
   else if(S.phase === "trick") m = w ? w > 0 ? N(w) + " nosi štih." : "…" : "Nosiš štih.";
@@ -111,10 +115,15 @@ function render(){
   $("tip").textContent = b ? "" : say; $("tip").hidden = !$("tip").textContent;
   $("msg").innerHTML = m; $("msg").className = warn ? "bad" : ""; $("btn").innerHTML = b; $("act").className = b ? S.phase === "bid" ? "ask bid" : "ask" : warn ? "bad" : ""; $("act").hidden = !m;
 }
-/* Otvorena bela: osam mjesta na stolu. Pod otkrivenom kartom može biti još jedna skrivena. */
-const board = p => S.up[p].map((c, i) => `<span class="${c < 0 ? "gap" : S.down[p][i] >= 0 ? "un" : ""}">${c < 0 ? "" : Cards.face(c)}</span>`).join("");
+/* Otvorena bela: osam mjesta na stolu, poredanih kao karte u ruci. Pod otkrivenom kartom može biti još jedna skrivena.
+   Mjesto karte koja je upravo bačena čeka kraj štiha, a prazna mjesta idu na kraj. */
+const places = p => { const x = S.trick.find(t => t.p === p), key = i => S.up[p][i] >= 0 ? S.up[p][i] : S.down[p][i] >= 0 && x ? x.c : 99; return S.up[p].map((_, i) => i).sort((a, b) => key(a) - key(b)); };
+const board = p => places(p).map(i => { const c = S.up[p][i], un = S.down[p][i] >= 0; return `<span class="${c < 0 ? "gap" : un ? "un" : ""}">${c >= 0 ? Cards.face(c) : un ? Cards.back : ""}</span>`; }).join("");
+/* Zvanja o kojima me sada treba pitati: nova, ili ona koja bih upravo pokvario kartom askMeld. */
+const myMelds = () => isOpen() ? BelaSolo.melds(S, 0, askMeld) : [];
+const meldTxt = a => a.map(d => `${d.name.toLowerCase()} (${d.v})`).join(", ");
 /* Savjet za potez koji je na meni. Računa se jednom po potezu, iz istih podataka koje vidim i ja, i to tek kad se stol nacrta. */
-const tipId = () => !S || S.turn || sent || hold || !playing || !["bid", "toss", "declare", "play"].includes(S.phase) ? "" : [S.mode, S.phase, S.history.length, S.scores, S.bids.length, S.done.length, S.trick.length, S.hands[0]].join();
+const tipId = () => !S || S.turn || sent || hold || !playing || !["bid", "toss", "declare", "play"].includes(S.phase) ? "" : [S.mode, S.phase, S.history.length, S.scores, S.bids.length, S.done.length, S.trick.length, S.hands[0], isOpen() && myMelds().length].join();
 function advise(){
   const id = tipId(); if(!id || tipFor === id) return id ? tip : null;
   clearTimeout(tipT); tipT = setTimeout(() => { if(tipId() === id && tipFor !== id){ tipFor = id; think(); render(); } }, 80); return null;
@@ -126,15 +135,17 @@ function think(){
     tip = { cards: [], text: c < 0 ? "reci „Dalje”. Nijedna boja nije dovoljno jaka." : `zovi ${acc(c)}. Imaš ${Uci.how(S.hands[0], c)}.` };
   } else if(f === "toss"){ const x = BelaSolo.chooseToss(V, 3); tip = { cards: x, text: `odbaci ${x.map(c => B.cardName(c)).join(" i ")}. Ostale ti više trebaju.` }; }
   else if(f === "declare"){ if(S.mode !== "o" && B.findDecl(S.hands[0]).length) tip = { cards: [], text: "zovi. Zvanje nosi bodove, a prešuti se samo da protivnik ne zna što imaš." }; }
+  else if(myMelds().length) tip = { cards: [], text: "zovi. Kad baciš jednu od tih karata, zvanje propada." };
   else { tip = only(E().chooseCard(V, 3)); tip.text = tip.text[0].toLowerCase() + tip.text.slice(1); }
 }
 /* Kratka obavijest koja ne zaustavlja igru. */
 let note = "", noteT = 0;
 function toast(t){ $("toast").textContent = t; $("toast").hidden = false; clearTimeout(noteT); noteT = setTimeout(() => { $("toast").hidden = true; }, 6000); }
+const noDecl = () => toast(isOpen() ? "Zasad nema zvanja" : "Nema zvanja");
 function show(snd){                               // prikaži ovdje i javi svima za stolom
   const f = fresh; if(snd) sound(snd); keep(); render();
   if(Net.role === "host") Net.push(S, { says, win: showWin, fresh: f, hold, snd, note });
-  if(note){ note = ""; toast("Nema zvanja"); }
+  if(note){ note = ""; noDecl(); }
 }
 function step(snd){
   clearTimeout(timer); if(!playing) return;
@@ -144,9 +155,10 @@ function step(snd){
   if(S.phase === "score" || S.phase === "over") return pause("score", 500);
   if(S.phase === "trick") return later(() => { showWin = true; show(); later(() => { showWin = false; says = {}; E().endTrick(S); step("take"); }, wait() * 1.5); }, 350);
   if(S.phase === "declare"){
-    const has = B.findDecl(S.hands[p]).length; if(has && human(p) && S.mode !== "o") return;      // u otvorenoj svi vide karte, pa se nema što prešutjeti
+    const has = B.findDecl(S.hands[p]).length; if(has && human(p)) return;
     return later(() => tellDecl(true), has ? wait() : 120);
   }
+  if(isOpen() && S.phase === "play" && (!human(p) || (p && !Net.seat[p].calls)) && BelaSolo.asks(S, p).length) return later(() => doMeld(true), wait());      // računalo zove odmah, a stara verzija na drugom mobitelu ne zna pitati
   if(!human(p)) later(() => {
     const V = E().view(S, p);
     if(S.phase === "bid") doBid(solo() ? BelaSolo.chooseBid(V, O.level) : B.chooseBid(S.hands[p], p, S.first, !B.canPass(S), O.level));
@@ -158,18 +170,26 @@ function doBid(t){
   if(guest()) return ask({ k: "bid", t });
   const p = S.turn; E().bid(S, t); picks = []; says = { [p]: t < 0 ? { k: "pass" } : { k: "call", t } };
   if(t < 0) return step();
-  clearTimeout(timer); show("call"); later(() => { says = {}; step(); }, wait() * 1.5);
+  clearTimeout(timer); show("call"); later(() => { says = {}; if(isOpen() && !ps().some(p => BelaSolo.asks(S, p).length)) note = "none"; step(); }, wait() * 1.5);
 }
 function doToss(cs){
   if(guest()) return ask({ k: "toss", cs });
   BelaSolo.toss(S, cs); picks = []; step("card");
 }
+/* Otvorena: igrač na redu zove ili odgađa zvanje. c: karta zbog koje ga pitamo opet. */
+function doMeld(yes, c = -1){
+  if(guest()) return ask({ k: "call", y: yes, c });
+  const p = S.turn, ds = BelaSolo.meld(S, yes, c); askMeld = -1; if(!ds.length) return step();
+  says[p] = { k: "decl", d: ds.map(d => [d.name, d.v, d.k < 1000 ? B.suit(d.cards[0]) : -1]) }; clearTimeout(timer);
+  if(human(p)) return step("call"); show("call"); later(step, wait() * 1.5);
+}
 const youAre = p => !p && me(), pts = n => n + (n % 10 === 1 && n % 100 !== 11 ? " bod" : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? " boda" : " bodova");
+const declOf_ = q => S.decl[q].map(d => `<section><h2>${N(q)}</h2><p>${d.name}, ${d.v} bodova</p><div class="row">${d.cards.map(c => Cards.face(c)).join("")}</div></section>`).join("");
 function declWhy(){                               // zašto zvanje druge strane iste vrijednosti ne vrijedi
   const o = S.declO, w = S.declW; if(!o) return "";
   return `<p>${o.same ? `Jednako zvanje ${youAre(o.p) ? "imaš i ti" : "ima i " + N(o.p)}, ali ${youAre(w) ? "ti si" : N(w) + " je"} prije na redu.` : `Isto toliko vrijedi i zvanje koje ${youAre(o.p) ? "imaš ti" : "ima " + N(o.p)}, ali ovo je jače.`}</p>`;
 }
-const declHtml = () => { const tm = side(S.declW), who = ps().filter(p => side(p) === tm); return `<h1>${solo() ? tm ? N(tm) + " ima najjače zvanje" : "Vrijedi tvoje zvanje" : tm ? "Vrijedi njihovo zvanje" : "Vrijedi naše zvanje"}: ${declOf(tm)}</h1>` + declWhy() + `<div class="dcs n${Math.min(3, who.reduce((s, q) => s + S.decl[q].length, 0))}">` + who.map(q => S.decl[q].map(d => `<section><h2>${N(q)}</h2><p>${d.name}, ${d.v} bodova</p><div class="row">${d.cards.map(c => Cards.face(c)).join("")}</div></section>`).join("")).join("") + "</div>"; };
+const declHtml = () => { if(isOpen()) return `<h1>Zvanja u ovom dijeljenju</h1><div class="dcs n${Math.min(3, S.decl.flat().length)}">${ps().map(declOf_).join("")}</div>`; const tm = side(S.declW), who = ps().filter(p => side(p) === tm); return `<h1>${solo() ? tm ? N(tm) + " ima najjače zvanje" : "Vrijedi tvoje zvanje" : tm ? "Vrijedi njihovo zvanje" : "Vrijedi naše zvanje"}: ${declOf(tm)}</h1>` + declWhy() + `<div class="dcs n${Math.min(3, who.reduce((s, q) => s + S.decl[q].length, 0))}">` + who.map(declOf_).join("") + "</div>"; };
 function tellDecl(yes){
   if(guest()) return ask({ k: "decl", y: yes });
   const p = S.turn; E().declare(S, yes); let snd;
@@ -197,10 +217,10 @@ function agree(p){
   if(k === "score"){ if(S.phase === "over") S = E().nextGame(S, S.target); else E().nextDeal(S); }
   step();
 }
-function ask(a){ Net.act(a); sent = true; warn = ""; askBela = -1; render(); }        // gost ne vuče potez sam, nego ga šalje domaćinu
+function ask(a){ Net.act(a); sent = true; warn = ""; askBela = askMeld = -1; render(); }        // gost ne vuče potez sam, nego ga šalje domaćinu
 function doPlay(c, call = true){
   if(guest()) return ask({ k: "play", c, call });
-  const p = S.turn; warn = ""; askBela = -1; if(!S.trick.length) says = {};
+  const p = S.turn; warn = ""; askBela = askMeld = -1; if(!S.trick.length) says = {};
   if(E().play(S, c, call)){ says[p] = { k: "bela" }; sound("call"); } else delete says[p];
   fresh = c; step("card");
 }
@@ -274,7 +294,7 @@ function home(){
   if(fresher) location.reload();                 // u međuvremenu je stigla nova verzija igre
   setTimeout(offer);                             // tek kad se vidi otvara li se na početnom zaslonu neki drugi prozor
 }
-function start(){ playing = true; picks = []; tipFor = ""; note = ""; $("toast").hidden = true; askBela = -1; says = {}; warn = ""; showWin = false; hold = null; sent = false; $("home").hidden = $("set").hidden = true; step(); }
+function start(){ playing = true; picks = []; tipFor = ""; note = ""; $("toast").hidden = true; askBela = askMeld = -1; says = {}; warn = ""; showWin = false; hold = null; sent = false; $("home").hidden = $("set").hidden = true; step(); }
 /* Postavke: naziv i ponuđene vrijednosti. */
 const OPTS = {
   level: ["Težina", [[1, "Lako"], [2, "Srednje"], [2.5, "Jače"], [3, "Teško"]]],
@@ -359,7 +379,7 @@ const pages = {
 <h2>Meč</h2><p>Igra se do tri dobivene partije. Kod 2 : 2 treba povesti za dvije partije, dakle 4 : 2. Ako dođe do 3 : 3, igra se do 5 : 3 i tako dalje. Dobivene partije su žute točkice u zapisu, ispod Mi i Vi. U zapisu uz bodove igre u zagradi piše koliko strana ima u zvanjima, zajedno s belom.</p>
 <h2>U troje</h2><ul><li>Svatko igra za sebe i ima 10 karata. Zove prvi do djelitelja i ne smije reći „Dalje”.</li><li>Zvač uzme šest karata, ostali po četiri. Zatim odbaci dvije, a njihovi bodovi su njegovi.</li><li>Zvač mora imati više od druge dvojice zajedno. Ako padne, piše 0, a ostali pišu samo svoje.</li><li>Vrijede samo zvanja igrača s najjačim zvanjem.</li></ul>
 <h2>U dvoje</h2><ul><li>Dobiješ šest karata, zove se adut, pa svatko uzme još četiri. Preostalih 12 karata ne igra.</li><li>Tko dijeli, zadnji je na redu i mora zvati. Ako zvač padne, sve ide drugome.</li></ul>
-<h2>Otvorena bela</h2><ul><li>Igra se u dvoje. Svatko pred sobom ima osam skrivenih karata, a na njima osam otkrivenih koje oba vide.</li><li>Igraš samo otkrivenim kartama. Kad štih prođe, okrene se karta ispod one koju si bacio. Štihova je 16.</li><li>Zvanja se računaju iz karata koje su otkrivene na početku. Bela vrijedi ako su kralj i baba aduta otkriveni u isto vrijeme.</li></ul>
+<h2>Otvorena bela</h2><ul><li>Igra se u dvoje. Svatko pred sobom ima osam skrivenih karata, a na njima osam otkrivenih koje oba vide.</li><li>Igraš samo otkrivenim kartama. Kad štih prođe, okrene se karta ispod one koju si bacio. Štihova je 16.</li><li>Zvanja se zovu cijelo dijeljenje: čim ih otkrivene karte slože, igra te pita kad si na redu. Vrijede zvanja obojice i sva se zbrajaju.</li><li>Možeš reći „Kasnije” i čekati jače zvanje. Ista karta ne može u dva niza, pa tko zove tercu, ne može poslije od nje dobiti kvartu. Prije nego što baciš kartu iz takvog zvanja, igra te pita opet.</li><li>Bela vrijedi ako su kralj i baba aduta otkriveni u isto vrijeme.</li></ul>
 <h2>Znakovi partneru</h2><p>Računalni partner prati kako igraš i vraća ti boju koju tražiš, ako procijeni da se to isplati:</p><ul><li>povučeš asa: traži se ta boja</li><li>baciš asa druge boje na štih koji je već naš: imaš i desetku, traži se ta boja</li><li>pokazao si zvanje pa iz njega povučeš nižu kartu: traže se ostale karte te boje</li></ul><p>Kad partner vuče adut, a ti ga više nemaš, i karta koju baciš nešto znači:</p><ul><li>jedna karta: rješavaš se viška, tu ti boju ne vraća</li><li>as: imaš još karata te boje, traži se ta boja</li><li>više karata, a boja se ponovi: traži se ona koju si bacio zadnju</li><li>svaki put druga boja: nemaš ništa posebno</li></ul><p>Tako bacaju i računalni partner i protivnici, na svim razinama. To je dogovor, a ne pravilo: računalo ga ne posluša ako bi ga previše stajalo.</p><p>Kad protivniku na asa padne desetka, manju kartu te boje nema. Zato računalo tu boju igra opet, manjom kartom, da protivnik mora potrošiti adut.</p><p>Kad zoveš sam od sebe, prvo ti podigra adut ili vrati traženu boju, što se više isplati. Kad si na musu, ne izbija ti adute, nego traži okolo. Podigra ih ako pokažeš zvanje s dečkom aduta ili ako on ima dečka, devetku i asa aduta.</p><p>Ista tri aduta traži i protivnik prije nego što podigra adut da sruši onoga tko je zvao na mus. Tko ima najviše jedan od njih, ne podigrava.</p><p>Tko u ruci ima niz do asa (terca, kvarta…) u boji koja nije adut, tog asa igra čim počinje štih.</p>
 <h2>Igra s prijateljima</h2><ul><li>Preko interneta igraju zajedno iPhone, Android i računalo. Jedan otvori stol i ostalima pošalje poveznicu ili šifru. Poruke su šifrirane.</li><li>Preko Bluetootha igraju samo Android aplikacije koje su blizu, ali internet ne treba.</li><li>Prazna mjesta igra računalo. Tko ispadne, njega zamijeni računalo dok se ne vrati. Kad domaćin izađe iz igre, ostali ga čekaju.</li></ul>
 <h2>Karte</h2><p>Hrvatice: snimka „Karte Hrvatice 1”, autor Art registar, Wikimedia Commons, licenca CC BY-SA 4.0; izrezano, povećano i izoštreno računalom.</p><p>Njemačke i znakovi boja: XSkat German iz KDE-a (G. Gerhardt, P. Coates i drugi), prilagođeno, licenca LGPL 2.</p>` + again(), step); }
@@ -384,18 +404,22 @@ document.addEventListener("click", e => {
   if(d.bid && S.phase === "bid" && !S.turn) return doBid(+d.bid);
   if(d.bela && askBela >= 0) return doPlay(askBela, d.bela === "1");
   if(d.decl && S.phase === "declare" && !S.turn) return tellDecl(d.decl === "1");
+  if(d.meld && S.phase === "play" && !S.turn && !hold && myMelds().length){ const c = askMeld; if(c < 0 || d.meld === "1") return doMeld(d.meld === "1", c); askMeld = -1; return throwCard(c); }
   if(d.toss && S.phase === "toss" && !S.turn && !sent && picks.length === 2) return doToss(picks);
   if(d.c && S.phase === "toss" && !S.turn && !sent){ const c = +d.c; picks = picks.includes(c) ? picks.filter(x => x !== c) : picks.concat(c).slice(-2); return render(); }
   if(d.c && S.phase === "play" && !S.turn && !hold){
-    const c = +d.c;
+    const c = +d.c; if(askMeld < 0 && myMelds().length) return;      // najprije odgovori na pitanje o zvanju
     if(B.legal(S.hands[0], S.trick, S.trump).includes(c)){
-      if(!E().isBela(S, c)) return doPlay(c);
-      askBela = askBela === c ? -1 : c; return render();      // pitaj za belu; ponovni dodir na kartu odustaje
+      if(askMeld === c){ askMeld = -1; return render(); }
+      if(isOpen() && BelaSolo.melds(S, 0, c).length){ askMeld = c; askBela = -1; return render(); }      // odgođeno zvanje bi propalo
+      askMeld = -1; return throwCard(c);
     }
-    askBela = -1;
+    askBela = askMeld = -1;
     warn = B.whyIllegal(S.hands[0], S.trick, S.trump, c); render(); warn = "";
   }
 });
+/* Pitaj za belu; ponovni dodir na kartu odustaje. */
+function throwCard(c){ if(!E().isBela(S, c)) return doPlay(c); askBela = askBela === c ? -1 : c; render(); }
 /* Veza s net.js: on brine o vezi i mjestima, a ovdje se vodi igra. */
 Net.init({
   opt: O, save, dialog, esc, home, goals, goal, kinds: KINDS, score, saved: k => usable(load(keyOf(k, NETKEY))),
@@ -404,14 +428,14 @@ Net.init({
   act(p, a){                                      // potez s drugog mobitela
     if(!playing) return;
     if(a.k === "ok"){ if(hold && a.id === hold.id && !hold.ok[p]) return agree(p); }
-    else if(!hold && E().allowed(S, p, a)) return a.k === "bid" ? doBid(a.t) : a.k === "toss" ? doToss(a.cs) : a.k === "decl" ? tellDecl(!!a.y) : doPlay(a.c, a.call !== false);
+    else if(!hold && E().allowed(S, p, a)) return a.k === "bid" ? doBid(a.t) : a.k === "toss" ? doToss(a.cs) : a.k === "decl" ? tellDecl(!!a.y) : a.k === "call" ? doMeld(!!a.y, a.c) : doPlay(a.c, a.call !== false);
     show();                                       // nedopušteno ili zakašnjelo: samo mu ponovno pošalji stanje
   },
   seats(p){ if(playing){ if(hold && !human(p)) agree(p); else step(); } },   // netko je otišao ili se vratio
   state(m, back){                                       // gost: novo stanje stola
-    S = m.S; if(S.phase !== "toss") picks = []; says = m.says; showWin = m.win; fresh = m.fresh; hold = m.hold; sent = false; askBela = -1;
+    S = m.S; if(S.phase !== "toss") picks = []; says = m.says; showWin = m.win; fresh = m.fresh; hold = m.hold; sent = false; askBela = askMeld = -1;
     if(back){ playing = true; onClose = null; if($("dlg").open) $("dlg").close(); $("home").hidden = $("set").hidden = true; }
-    if(m.snd) sound(m.snd); if(m.note) toast("Nema zvanja"); step();
+    if(m.snd) sound(m.snd); if(m.note) noDecl(); step();
   },
   toast, web: onWeb,
   resume(){ onClose = null; if($("dlg").open) $("dlg").close(); step(); }      // gost: veza se vratila, a stanje je isto

@@ -116,7 +116,7 @@ self.btEvent = (type, id, data) => {
     if(view === "join") view = G.playing() ? "lost" : seek(); else if(view === "scan" && data !== "scan"){ view = "pick"; } else if(view === "wait"){ Net.role = ""; Net.seat = []; view = "pick"; bt().stop(); }
     return draw(t);
   }
-  if(type === "open"){ if(view !== "join" && !(net() && ["in", "play", "hush"].includes(view))) return; link = id; return post(id, { t: "hi", v: VER, k: 1, name: nick(), uid: G.opt.uid }); }
+  if(type === "open"){ if(view !== "join" && !(net() && ["in", "play", "hush"].includes(view))) return; link = id; return post(id, { t: "hi", v: VER, k: 2, name: nick(), uid: G.opt.uid }); }
   if(type === "closed") return Net.role === "host" ? left(id) : id === link && lost();
   if(type !== "msg") return;
   let m; try{ m = clean(data); }catch(e){ return; } if(!m) return;
@@ -128,13 +128,13 @@ self.btEvent = (type, id, data) => {
   if(m.t === "s"){ Net.role = "guest"; Net.names = m.names; const back = view !== "play"; view = "play"; G.state(m, back); }
 };
 function hello(id, m){
-  const old = !m.k, uid = String(m.uid); if(m.v !== VER || (old && kind && G.playing())) return post(id, { t: "no", why: "ver" });      // k: zna i za druge vrste igre
+  const old = !m.k, uid = String(m.uid); if(m.v !== VER || (old && kind && G.playing())) return post(id, { t: "no", why: "ver" });      // k: 1 zna i za druge vrste igre, 2 zna zvati usred otvorene bele
   let p = [1, 2, 3].find(q => Net.seat[q]?.uid === uid);
   if(!p && !G.playing()){ const g = Net.seat.filter(Boolean).length + 2; if(old && kind) sit(""); else if(g > size(kind) && g < 5) sit(g > 3 ? "" : "3"); }      // stiže nas više nego što ova igra prima
   if(p){ const o = Net.seat[p].id; if(o !== id) bt().drop(o); }              // isti igrač se vratio prije nego što je stara veza pala
   else p = past[uid] < size(kind) && !Net.seat[past[uid]] ? past[uid] : free(kind).find(q => !Net.seat[q]);
   if(!p) return post(id, { t: "no", why: "full" });
-  Net.seat[p] = { id, uid, old, name: String(m.name || "Gost").slice(0, 10) }; past[uid] = p; if(net()) G.save(); changed(p);
+  Net.seat[p] = { id, uid, old, calls: m.k > 1, name: String(m.name || "Gost").slice(0, 10) }; past[uid] = p; if(net()) G.save(); changed(p);
 }
 function left(id){ const p = [1, 2, 3].find(q => Net.seat[q]?.id === id); if(!p) return; Net.seat[p] = null; sel = 0; changed(p); }
 function changed(p){ if(G.playing()) return G.seats(p); lobby(); if(view === "wait") draw(); }

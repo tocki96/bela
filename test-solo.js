@@ -30,6 +30,21 @@ eq([[3, 0, 0], [3, 2, 0], [4, 2, 1], [2, 1, 0], [3, 1], [3, 2], [4, 2]].map(G.ma
     G.play(S, B.legal(S.hands[1], S.trick, 0)[0]); G.endTrick(S); eq([S.up[0][i], S.down[0][i], S.hands[0].length], [under, -1, 8]);
   }
 }
+// otvorena bela: zvanja se zovu cijelo dijeljenje, kad je igrač na redu, i vrijede obojici
+{
+  const up = (S, p, s) => { S.up[p] = cs(s); S.hands[p] = S.up[p].slice(); }, names = d => d.map(x => x.name + " " + x.v);
+  const S = G.newGame("o", 701, 1); up(S, 0, "H 7,H 8,H 9,B 7,B 9,Z K,Ž 7,Ž 9"); up(S, 1, "B D,B Q,B K,Z D,Z 7,Ž D,Z 8,Ž 10"); S.down = [cs("H 10,B 8,H D,Z 9,Z 10,Z Q,Z A,Ž 8"), cs("H Q,H K,H A,B 10,B A,Ž Q,Ž K,Ž A")];
+  G.bid(S, 2); eq([S.phase, S.turn, names(G.asks(S, 0)), names(G.asks(S, 1))], ["play", 0, ["Terca 20"], ["Terca 20"]]);
+  assert(G.allowed(S, 0, { k: "call", y: true }) && !G.allowed(S, 1, { k: "call", y: true }) && !G.allowed(S, 0, { k: "call", y: true, c: C("B 7") }));
+  const X = JSON.parse(JSON.stringify(S)); eq(names(G.meld(S, true)), ["Terca 20"]); eq(G.offers(S, 0), []); assert(!G.allowed(S, 0, { k: "call", y: true }));
+  S.hands[0].push(C("H 10")); eq(G.offers(S, 0), []);                                 // terca je zvana, pa od nje više nema kvarte
+  S.hands[0].push(C("H D"), C("H Q")); eq(names(G.offers(S, 0)), ["Terca 20"]);       // desetka, dečko i baba su novi niz
+  eq(G.meld(X, false), []); eq([G.asks(X, 0), names(G.offers(X, 0)), X.decl], [[], ["Terca 20"], [[], []]]); assert(G.allowed(X, 0, { k: "call", y: true, c: C("H 8") }));
+  eq([G.seatView(X, 1).skip, G.seatView(X, 0).skip], [[[], []], [["0,1,2"], []]]);     // ni ono što je igrač odgodio ne ide drugome
+  X.hands[0].push(C("H 10")); eq(names(G.asks(X, 0)), ["Kvarta 50"]);                   // čekanje se isplatilo
+  X.hands[0].push(C("B D"), C("Z D"), C("Ž D"), C("H D")); eq(names(G.meld(X, true)), ["Četiri dečka 200", "Kvinta 100"]); eq(G.offers(X, 0), []); eq(G.view(X, 1).decl, [300, 0]);
+  const Y = G.renew(Object.assign(JSON.parse(JSON.stringify(X)), { skip: undefined, phase: "declare", turn: 1 })); eq([Y.phase, Y.turn, Y.skip, Y.decl], ["play", 0, [[], []], [[], []]]);      // spremljeno u staroj verziji
+}
 // otvorena bela: samo dok su kralj i baba aduta oba otkriveni
 {
   const S = G.newGame("o", 701, 1), a = cs("H K,H 7,B 7,B 8,Z 7,Z 8,Ž 7,Ž 8"); Object.assign(S, { trump: 0, caller: 0, phase: "play", turn: 0 }); S.hands[0] = a.concat(C("H Q")); assert(G.isBela(S, C("H K"))); S.hands[0] = a; assert(!G.isBela(S, C("H K")));
@@ -63,7 +78,7 @@ function blind(S, p, seed){
 }
 const LV = Object.keys(B.LEVEL).map(Number), out = [];
 for(const mode of only ? [only] : Object.keys(G.MODE)){
-  const N = G.MODE[mode].n, wins = Array(N).fill(0); let deals = 0, fell = 0, slow = 0; swapped = 0;
+  const N = G.MODE[mode].n, wins = Array(N).fill(0); let deals = 0, fell = 0, slow = 0, called = 0; swapped = 0;
   for(let g = 0; g < n; g++){
     const S = G.newGame(mode, 501, g % N), lv = p => LV[(g + p) % LV.length]; let k = 0;
     while(S.phase !== "over"){
@@ -76,10 +91,11 @@ for(const mode of only ? [only] : Object.keys(G.MODE)){
       else if(S.phase === "trick"){
         G.endTrick(S);
         if(S.result && S.phase !== "play"){
-          const all = S.done.flat().map(x => x.c).concat(S.tossed), pts = all.reduce((s, c) => s + B.points(c, S.trump), 10), r = S.result; assert.strictEqual(new Set(all).size, mode === "2" ? 20 : 32); if(mode !== "2") assert.strictEqual(pts, 162);
+          if(mode === "o") eq(S.result.decl, S.decl.map(d => d.reduce((a, x) => a + x.v, 0))); const all = S.done.flat().map(x => x.c).concat(S.tossed), pts = all.reduce((s, c) => s + B.points(c, S.trump), 10), r = S.result; assert.strictEqual(new Set(all).size, mode === "2" ? 20 : 32); if(mode !== "2") assert.strictEqual(pts, 162);
           assert.strictEqual(r.tricks.concat(r.tossed).reduce((a, b) => a + b), pts); deals++; fell += r.fell;
         }
-      } else {
+      } else if(G.asks(S, p).length){ G.meld(S, k % 5 > 0); called++; }
+      else {
         if(mode !== "o"){ const d = B.deduce(V); S.hands.forEach((h, q) => { if(q !== p) for(const c of h) assert(!d.no[q][c] && !d.seen[c] && (d.known[c] < 0 || d.known[c] === q)); }); }
         G.play(S, G.chooseCard(V, lv(p)));
       }
@@ -87,6 +103,6 @@ for(const mode of only ? [only] : Object.keys(G.MODE)){
     }
     assert(S.scores[S.winner] === Math.max(...S.scores)); wins[S.winner]++;
   }
-  out.push(`${{ 2: "u dvoje", 3: "u troje", o: "otvorena" }[mode]}: ${n} partija, dijeljenja ${deals}, padova ${(100 * fell / deals).toFixed(0)} %, ${swapped} poteza sa zamijenjenim skrivenim kartama, najsporiji potez ${slow.toFixed(0)} ms`);
+  out.push(`${{ 2: "u dvoje", 3: "u troje", o: "otvorena" }[mode]}: ${n} partija, dijeljenja ${deals}, padova ${(100 * fell / deals).toFixed(0)} %, ${called ? `zvanja po dijeljenju ${(called / deals).toFixed(1)}, ` : ""}${swapped} poteza sa zamijenjenim skrivenim kartama, najsporiji potez ${slow.toFixed(0)} ms`);
 }
 console.log(out.join("\n"));
