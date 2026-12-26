@@ -98,7 +98,7 @@ function render(){
   else if(S.phase === "bid"){
     if(S.turn) m = N(S.turn) + L(" razmišlja…", " is thinking…");
     else {
-      m = E().canPass(S) ? L("Zoveš li adut?", "Choose trump?") : S.mode === "3" ? L("Ti zoveš. Odaberi adut.", "Your call. Choose trump.") : L("Na mus si: moraš zvati.", "You must choose trump.");
+      m = E().canPass(S) ? L("Zoveš li adut?", "Choose trump?") : S.mode === "3" ? L("Ti zoveš. Odaberi adut.", "Your call. Choose trump.") : L("Na musu si: moraš zvati.", "You must choose trump.");
       b = [0, 1, 2, 3].map(s => `<button data-bid="${s}">${suitTxt(s)}</button>`).join("") + (E().canPass(S) ? '<button class="main" data-bid="-1">' + L("Dalje", "Pass") + "</button>" : "");
     }
   } else if(S.phase === "toss"){
@@ -126,7 +126,7 @@ const board = p => places(p).map(i => { const c = S.up[p][i], un = S.down[p][i] 
 const myMelds = () => isOpen() ? BelaSolo.melds(S, 0, askMeld) : [];
 /* Naziv zvanja na ekranu: „20 zvanja”, „200 zvanja (četiri dečka)”. Terca, Kvarta i ostalo su samo oznake u kodu i u porukama među mobitelima, da ih razumije i starija verzija. */
 const meldName = (name, v) => L(name === "Belot" ? name : `${v} zvanja${/^Četiri/.test(name) ? ` (${name.toLowerCase()})` : ""}`, w(name));
-const meldTxt = a => a.map(d => lang() ? `${w(d.name).toLowerCase()} (${d.v})` : meldName(d.name, d.v)).join(L(" i ", ", "));
+const meldTxt = a => a.map(d => lang() ? `${w(d.name).toLowerCase()} (${d.v})` : meldName(d.name, d.v).toLowerCase()).join(L(" i ", ", "));
 /* Savjet za potez koji je na meni. Računa se jednom po potezu, iz istih podataka koje vidim i ja, i to tek kad se stol nacrta. */
 const tipId = () => !S || S.turn || sent || hold || !playing || !["bid", "toss", "declare", "play"].includes(S.phase) ? "" : [O.lang, S.mode, S.phase, S.history.length, S.scores, S.bids.length, S.done.length, S.trick.length, S.hands[0], isOpen() && myMelds().length].join();
 function advise(){
@@ -383,7 +383,7 @@ const pages = {
   learn: () => Uci.open(),
   lang(){ O.lang = L("en", "hr"); save(); look(); home(); },
   faq(){ dialog(Tekst.faq(Net.site.slice(8, -1)) + again(), step); },
-  rules(){ dialog(Tekst.rules(O.names.map(esc)) + again(), step); }
+  rules(){ dialog(Tekst.rules(playing && !solo() ? ps().map(N) : O.names.map(esc)) + again(), step); }
 };
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if(!b) return e.target.closest("dialog.auto") ? $("dlg").close() : undefined; const d = b.dataset;
