@@ -1,6 +1,7 @@
 # Slaže Bela.ipa na GitHubovom Macu, isproba je u simulatoru iPhonea i spremi u istu granu.
 name: Bela za iPhone
 on:
+  workflow_dispatch:
   push:
     branches: ["claude/**"]
     paths: ["ios/**", "*.js", "!test.js", "!test-solo.js", "index.html", "verzija.json", ".github/workflows/iphone.yml"]

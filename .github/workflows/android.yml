@@ -1,6 +1,7 @@
 # Isproba ažuriranje aplikacije u pravom Androidu (emulator) kad se promijeni dio za Android. Ništa ne objavljuje: probne aplikacije imaju privremeni ključ.
 name: Bela za Android, proba
 on:
+  workflow_dispatch:
   push:
     branches: ["claude/**"]
     paths: ["android/**", ".github/workflows/android.yml"]
