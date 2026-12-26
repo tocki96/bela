@@ -168,6 +168,14 @@ const one = back([J1, J2], "Z 8,Z 9,B 7,B 8,Ž 8,Ž 10"), two = back([J1, J2, J3
 const terca = { shown: [{ p: 0, cards: cs("H Q,H K,H A") }], declPts: [20, 0], bela: 0 };
 assert(mus("H D,H 7,B 7,B 8,Z 7,Z 8,Ž 7,Ž 9", terca).filter(c => c >> 3).length >= 13);
 assert(B.deduce(V0({ shown: [{ p: 0, cards: cs("Z 8,Z 9,Z 10") }] })).no[0][C("Z D")] && B.deduce(V0({ shown: [{ p: 0, cards: cs("B 9,B 10,B D") }] })).no[0][C("B 8")]);
+// zvač broji adute i vuče ih dok ih protivnici mogu imati. Partner mu je podigrao, uzeo je devetkom, izašla su četiri, vani su još tri, a on drži dečka
+{
+  const A = red(0, "H 7,H 8,H 9,H Q"), V = (o, h) => V0(Object.assign({ caller: 2, done: [A], pts: [17, 0], won: [1, 0], hand: cs(h) }, o)), n = (v, l) => { let k = 0; for(let i = 0; i < 20; i++) k += B.suit(B.chooseCard(v, l, 60)) === 0; return k; }, P = (v, f = [1, 3]) => B.pull(v, B.deduce(v), f);
+  for(const l of [1, 2, 2.5]) for(const h of ["H D,H 10,Z 7,Z K,B 8,B 10,Ž 9", "H D,H A,Z A,Z 8,B 7,B Q,Ž 10"]) assert(n(V({}, h), l) >= 17, h + " razina " + l + ": " + n(V({}, h), l));
+  assert.strictEqual(B.foeTrumps(V({}, "H D,H 10,Z 7"), B.deduce(V({}, "H D,H 10,Z 7")), [1, 3]), 2);                        // vani su kralj i as
+  const dry = { done: [A, red(2, "H D,B 7,H K,B 9")] }; assert(P(V({}, "H D,Z 7,Z 8")) >= 0 && P(V(dry, "H A,Z 7,Z 8")) < 0 && P(V(dry, "H A,Z 7,Z 8"), [0]) >= 0);      // protivnici ih više nemaju, a partner možda ima: ne vuče
+  assert(P(V({ caller: 0 }, "H D,Z 7,Z 8")) < 0 && P(V({ trick: red(0, "Z 9") }, "H D,Z 7,Z 8")) < 0);
+}
 // zove i bez dečka i devetke: aduti uz asa, zvanje ili par asova
 for(const h of ["H 7,H 8,H 10,H K,B A,Z 7", "H 7,H 8,H 9,H K,B 7,Z 8", "H A,H 8,H 7,B A,Z A,Ž 7", "H 7,H 8,H 10,H Q,H K,Z 7", "H 7,H Q,H K,B 7,B 8,B 9"])
   assert([1, 2, 3].every(l => B.goodHand(cs(h), 0) === (h !== "H 7,H Q,H K,B 7,B 8,B 9") && (!B.goodHand(cs(h), 0) || B.chooseBid(cs(h), 1, 1, false, l) >= 0)), h);
