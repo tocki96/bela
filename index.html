@@ -20,7 +20,7 @@ if(location.pathname.startsWith("/za-ducan/") && !navigator.standalone && !match
 @font-face{font-family:Nunito;font-weight:600;src:url(fonts/n600.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2212}
 @font-face{font-family:Nunito;font-weight:800;src:url(fonts/n800-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F}
 @font-face{font-family:Nunito;font-weight:800;src:url(fonts/n800.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2212}
-:root{color-scheme:dark;--bg:#0f5637;--felt:#1f8552;--panel:#0b3f29;--deep:#072c1c;--soft:#c4e3cf;--gold:#ffcb3d;--red:#b3262e;--r:1.576;--z:.82;--zh:.88}
+:root{color-scheme:dark;--bg:#0f5637;--felt:#1f8552;--panel:#0b3f29;--deep:#072c1c;--soft:#c4e3cf;--gold:#ffcb3d;--red:#b3262e;--r:1.539;--z:.82;--zh:.88}
 /* Rubovi zaslona bez izreza za kameru i donje crte (iPhone); --vw i --vh su postoci onoga što ostane. */
 :root{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--vw:calc((100vw - var(--sl) - var(--sr))/100);--vh:calc((100vh - var(--st) - var(--sb))/100)}
 @supports(height:1dvh){:root{--vh:calc((100dvh - var(--st) - var(--sb))/100)}}
@@ -202,13 +202,13 @@ dialog p a{color:var(--gold)}
 <div id="set" class="scr" hidden></div>
 <dialog id="dlg"></dialog>
 <!-- ?v= je broj verzije: stara spremljena kopija igre tako nikad ne podmetne stari kod novoj stranici -->
-<script src="engine.js?v=2.92"></script>
-<script src="solo.js?v=2.92"></script>
-<script src="cards.js?v=2.92"></script>
-<script src="inet.js?v=2.92"></script>
-<script src="tekst.js?v=2.92"></script>
-<script src="net.js?v=2.92"></script>
-<script src="uci.js?v=2.92"></script>
-<script src="game.js?v=2.92"></script>
+<script src="engine.js?v=3.0"></script>
+<script src="solo.js?v=3.0"></script>
+<script src="cards.js?v=3.0"></script>
+<script src="inet.js?v=3.0"></script>
+<script src="tekst.js?v=3.0"></script>
+<script src="net.js?v=3.0"></script>
+<script src="uci.js?v=3.0"></script>
+<script src="game.js?v=3.0"></script>
 </body>
 </html>
