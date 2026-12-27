@@ -203,7 +203,7 @@ assert.deepStrictEqual(B.asks(V0({ done: [gift, T4(1, "Z 10,B 7,H 9,Z D")] })), 
 }
 /* Igra prema rezultatu: izgledi su simetrični, rastu s bodovima, a kad jednoj strani malo treba, isti bodovi njoj vrijede manje od pada protivnika. */
 for(const g of [1001, 701, 501]){ const W = B.odds(g); for(let a = 0; a < g; a += 90) for(let b = 0; b < g; b += 90){ assert(Math.abs(W(a, b) + W(b, a) - 1) < 1e-4); assert(W(a + 10, b) >= W(a, b) - 1e-6); } assert.strictEqual(W(g + 5, g - 1), 1); }
-{ const w = B.worth([0, 0], 1001), z = B.worth([950, 800], 1001); assert(Math.abs(w(162, 162) - 162) < 1e-6 && Math.abs(w(-162, 162) + 162) < 1e-6 && Math.abs(w(0, 162)) < 1); assert(z(0, 162) > 161 && z(-162, 162) < -161); assert.strictEqual(B.worth(undefined, 1001)(37, 162), 37); }      // s 950 : 800 već polovica bodova dobiva partiju
+{ const w = B.worth([0, 0], 1001), z = B.worth([950, 800], 1001); assert(Math.abs(w(162, 162) - 162) < 1e-6 && Math.abs(w(-162, 162) + 162) < 1e-6 && Math.abs(w(0, 162)) < 1); assert(z(0, 162) > 150 && z(-162, 162) < -161); for(const s of [[0, 0], [950, 800], [700, 950], [950, 940], [980, 300]]){ const y = B.worth(s, 1001); for(let v = -162; v < 162; v += 2) assert(y(v + 2, 162) > y(v, 162)); } assert.strictEqual(B.worth(undefined, 1001)(37, 162), 37); }      // s 950 : 800 već polovica bodova dobiva partiju
 // bacanje na partnerov adut: jedna karta je višak, as ili ponovljena boja se traži, šaranje ne znači ništa
 const said = s => B.told(cs(s));
 assert.deepStrictEqual(said("Z 7"), { ask: -1, no: [2] }); assert.deepStrictEqual(said("Z A"), { ask: 2, no: [] });
