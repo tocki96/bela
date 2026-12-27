@@ -56,6 +56,15 @@ assert.deepStrictEqual(g2.past, [{ t: 1001, f: [0, 0], h: [] }]); assert.strictE
 g1.match = [4, 2]; assert.deepStrictEqual(B.nextGame(g1, 1001).past, []); assert.deepStrictEqual(B.nextGame(g1, 1001).match, [0, 0]);
 // bodovi u špilu
 for(let t = 0; t < 4; t++) assert.strictEqual([...Array(32).keys()].reduce((s, c) => s + B.points(c, t), 0), 152);
+/* Zajedničko miješanje: sažetak je pravi SHA-256, isti brojevi uvijek daju iste karte, a tajna domaćina ne izlazi ni u čiji pogled na stol. */
+{ const { createHash } = require("crypto"), X = require("./solo.js"); for(let n = 0; n < 200; n++){ const t = "a1".repeat(n).slice(0, n); assert.strictEqual(B.sha256(t), createHash("sha256").update(t).digest("hex")); }
+  const cards = S => JSON.stringify([S.hands, S.talon, S.up, S.down]), make = (m, i) => { const S = m ? X.newGame(m, 1001, i % (m === "3" ? 3 : 2)) : B.newGame(1001, i % 4); return S; };
+  for(const m of ["", "2", "3", "o"]) for(let i = 0; i < 40; i++){
+    B.mixer.next = S => { S.mix = { $h: "tajna" + i, $c: "c", g: [], o: 0 }; return B.stream("sjeme" + i); }; const S = make(m, i), T = make(m, i), E = m ? X : B; B.mixer.next = null;
+    assert.strictEqual(cards(S), cards(T)); assert.deepStrictEqual([S.hands, S.talon, S.down || [], m === "o" ? S.up : []].flat(2).sort((x, y) => x - y).filter((c, j, a) => a.indexOf(c) !== j), m === "o" ? S.up.flat().sort((x, y) => x - y) : []);
+    const n = S.hands.length, full = E.seatView(S, 1, true); assert.strictEqual(full.mix.o, 1); assert.strictEqual(E.seatView(full, n - 1, true).mix.o, 0);
+    for(let k = 0; k < n; k++) assert(!JSON.stringify(E.seatView(S, k)).includes("tajna")); const U = make(m, i); assert.strictEqual(U.mix, null); assert.notStrictEqual(cards(U), cards(S));
+  } }
 
 // bela: zvana ili prešućena; prešućena se ne može naknadno zvati drugom kartom
 for(const call of [true, false]){
@@ -192,6 +201,9 @@ assert.deepStrictEqual(B.asks(V0({ done: [gift, T4(1, "Z 10,B 7,H 9,Z D")] })), 
   }
   assert(n > 1500, "završnica: " + n);
 }
+/* Igra prema rezultatu: izgledi su simetrični, rastu s bodovima, a kad jednoj strani malo treba, isti bodovi njoj vrijede manje od pada protivnika. */
+for(const g of [1001, 701, 501]){ const W = B.odds(g); for(let a = 0; a < g; a += 90) for(let b = 0; b < g; b += 90){ assert(Math.abs(W(a, b) + W(b, a) - 1) < 1e-4); assert(W(a + 10, b) >= W(a, b) - 1e-6); } assert.strictEqual(W(g + 5, g - 1), 1); }
+{ const w = B.worth([0, 0], 1001), z = B.worth([950, 800], 1001); assert(Math.abs(w(162, 162) - 162) < 1e-6 && Math.abs(w(-162, 162) + 162) < 1e-6 && Math.abs(w(0, 162)) < 1); assert(z(0, 162) > 161 && z(-162, 162) < -161); assert.strictEqual(B.worth(undefined, 1001)(37, 162), 37); }      // s 950 : 800 već polovica bodova dobiva partiju
 // bacanje na partnerov adut: jedna karta je višak, as ili ponovljena boja se traži, šaranje ne znači ništa
 const said = s => B.told(cs(s));
 assert.deepStrictEqual(said("Z 7"), { ask: -1, no: [2] }); assert.deepStrictEqual(said("Z A"), { ask: 2, no: [] });

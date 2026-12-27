@@ -14,6 +14,22 @@ eq(f([60, 50], [0, 0], [5, 5], [0, 20], [0, 0], 0, 10), [[0, 130], true]); eq(f(
 eq(f([0, 162, 0], [0, 0, 0], [0, 10, 0], [20, 0, 0], [0, 0, 0], 0, 10), [[0, 272, 0], true]); eq(f([152, 0, 0], [10, 0, 0], [10, 0, 0], [0, 0, 50], [0, 0, 0], 0, 10), [[302, 0, 0], false]);
 eq([[3, 0, 0], [3, 2, 0], [4, 2, 1], [2, 1, 0], [3, 1], [3, 2], [4, 2]].map(G.matchOver), [true, false, true, false, true, false, true]);
 
+// završnica u dvoje i u otvorenoj: točan račun mora dati isto što i isprobavanje svih mogućnosti po pravilima igre
+{
+  const cl = x => JSON.parse(JSON.stringify(x)), all = (S, me) => {
+    if(S.phase === "trick") G.endTrick(S); if(S.phase !== "play") return S.result.final[me] - S.result.final[1 - me];
+    const p = S.turn, v = B.legal(S.hands[p], S.trick, S.trump).map(c => { const T = cl(S); G.play(T, c, true); return all(T, me); }); return p === me ? Math.max(...v) : Math.min(...v);
+  };
+  const cnt = { 2: 0, o: 0 }; for(let i = 0; i < 500; i++){
+    const m = i & 1 ? "o" : "2", S = G.newGame(m, 701), last = 2 + i % 3; while(S.phase === "bid") G.bid(S, Math.random() * 4 | 0); while(S.phase === "declare") G.declare(S, false);
+    while((S.phase === "play" && G.MODE[m].tricks - S.won[0] - S.won[1] > last) || S.phase === "trick"){ if(S.phase === "trick"){ G.endTrick(S); continue; } const L = B.legal(S.hands[S.turn], S.trick, S.trump); G.play(S, L[Math.random() * L.length | 0], true); }
+    const k = S.trump * 8, melds = h => B.findDecl(h).length || (h.includes(k + 5) && h.includes(k + 6));      // u otvorenoj samo kad se više ništa ne može zvati
+    if(S.phase !== "play" || (m === "o" && S.hands.some((h, p) => melds(h.concat(S.down[p].filter(c => c >= 0)))))) continue;
+    const V = G.view(S, S.turn), bp = [0, 1].map(p => S.bela === p || (S.bela < 0 && S.hands[p].includes(k + 5) && S.hands[p].includes(k + 6)) ? 20 : 0), dp = S.decl.map(d => d.reduce((a, x) => a + x.v, 0));
+    eq(G.exact(V, { h: S.hands, up: S.up, down: S.down, pts: S.pts, won: S.won }, S.trick, S.turn, S.moved, G.MODE[m].tricks - S.won[0] - S.won[1], S.trump, S.caller, dp, bp, null, new Map()), all(cl(S), V.me)); cnt[m]++;
+  }
+  assert(cnt[2] > 150 && cnt.o > 120, "završnica u dvoje: " + JSON.stringify(cnt));
+}
 // u troje zove prvi do djelitelja i ne smije dalje; uzme šest, odbaci dvije, a štihovi i odbačeno zajedno su 162
 {
   const S = G.newGame("3", 701, 2); eq([S.first, S.turn, G.canPass(S), S.talon.map(x => x.length)], [0, 0, false, [6, 4, 4]]); assert.throws(() => G.bid(S, -1));

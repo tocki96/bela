@@ -17,7 +17,7 @@ Igra se u četvero, u troje, u dvoje i otvorena, protiv računala ili s prijatel
 | `game.js`, `index.html` | stol, prozori i tijek igre |
 | `uci.js` | lekcije i savjeti za početnike |
 | `tekst.js` | pravila i česta pitanja na hrvatskom i engleskom; kratki natpisi su u kodu kao `L("hrvatski", "engleski")` |
-| `net.js` | igra s prijateljima: mjesta za stolom i poruke |
+| `net.js` | igra s prijateljima: mjesta za stolom, poruke, zajedničko miješanje i zaključana kopija partije |
 | `inet.js` | veza preko interneta: šifrirane poruke preko javnih MQTT posrednika, bez vlastitog poslužitelja |
 | `cards.js`, `cards/` | slike karata, porijeklo i licence su u `cards/IZVOR.txt` |
 | `sw.js` | rad bez interneta |
