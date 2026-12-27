@@ -254,8 +254,14 @@ for(const h of ["H 7,H 8,H 10,H K,B A,Z 7", "H 7,H 8,H 9,H K,B 7,Z 8", "H A,H 8,
 /* Svaka težina iz postavki mora postojati, a teža mora više razmišljati. */
 {
   const m = require("fs").readFileSync(__dirname + "/game.js", "utf8").match(/level: \["Težina", (\[\[.*?\]\])\]/), k = JSON.parse(m[1]).map(x => x[0]);
-  assert.deepStrictEqual(k, Object.keys(B.LEVEL).map(Number).sort((a, b) => a - b));
+  assert.deepStrictEqual(k, Object.keys(B.LEVEL).map(Number).filter(x => x >= 1).sort((a, b) => a - b));
   k.forEach((x, i) => assert(!i || (B.LEVEL[x].n > B.LEVEL[k[i - 1]].n && B.LEVEL[x].b >= B.LEVEL[k[i - 1]].b)));
+}
+/* Lako: protivnici griješe, ali ne varaju ni pravila ni karte. U 300 dijeljenja moraju jasno zaostati i za razinom 1 (inače oko 30 bodova po dijeljenju). */
+{
+  let sum = 0, n = 0; while(n < 300){ const S = B.newGame(1001, n & 3), l = p => p & 1 ? .5 : 1; while(S.phase === "bid") B.bid(S, B.chooseBid(S.hands[S.turn], S.turn, S.first, !B.canPass(S), l(S.turn))); while(S.phase === "declare") B.declare(S, true); if(S.phase !== "play") continue;
+    while(!S.result) if(S.phase === "trick") B.endTrick(S); else B.play(S, B.chooseCard(B.view(S, S.turn), l(S.turn)), true); n++; sum += S.result.final[0] - S.result.final[1]; }
+  assert(sum > 0, "Lako nije lako: " + (sum / n).toFixed(1)); console.log(`Lako: protivnici zaostaju ${(sum / n).toFixed(0)} bodova po dijeljenju`);
 }
 /* Dijeljenje je pravedno: svako mjesto za stolom jednako često dobije svaku kartu (granica: šansa za lažnu uzbunu je oko 1 : 100 000). */
 {
