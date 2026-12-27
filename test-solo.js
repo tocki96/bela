@@ -27,6 +27,10 @@ eq([[3, 0, 0], [3, 2, 0], [4, 2, 1], [2, 1, 0], [3, 1], [3, 2], [4, 2]].map(G.ma
     if(S.phase !== "play" || (m === "o" && S.hands.some((h, p) => melds(h.concat(S.down[p].filter(c => c >= 0)))))) continue;
     const V = G.view(S, S.turn), bp = [0, 1].map(p => S.bela === p || (S.bela < 0 && S.hands[p].includes(k + 5) && S.hands[p].includes(k + 6)) ? 20 : 0), dp = S.decl.map(d => d.reduce((a, x) => a + x.v, 0));
     eq(G.exact(V, { h: S.hands, up: S.up, down: S.down, pts: S.pts, won: S.won }, S.trick, S.turn, S.moved, G.MODE[m].tricks - S.won[0] - S.won[1], S.trump, S.caller, dp, bp, null, new Map()), all(cl(S), V.me)); cnt[m]++;
+    if(i % 3){ const L = B.legal(S.hands[S.turn], S.trick, S.trump); G.play(S, L[Math.random() * L.length | 0], true); }      // i kad bacam drugi. Ovako pita chooseCard: karta po karta, sa zajedničkim pamćenjem
+    const p = S.turn, memo = new Map(), U = G.view(S, p); for(const c of B.legal(S.hands[p], S.trick, S.trump)){
+      const at = S.up ? S.up[p].indexOf(c) : -1, W = { h: cl(S.hands), trick: S.trick.concat({ p, c }), turn: 1 - p, pts: S.pts.slice(), won: S.won.slice(), gone: new Uint8Array(32), used: new Uint8Array(32), up: S.up && cl(S.up), down: S.down && cl(S.down), moved: S.moved.concat(m === "o" ? { p, i: at } : []) }, T = cl(S);
+      W.h[p].splice(W.h[p].indexOf(c), 1); if(m === "o") W.up[p][at] = -1; G.play(T, c, true); eq(G.rollout(U, W, S.trump, S.caller, dp, bp, [0, 0], Math.random, null, 6, memo), all(T, p), `završnica, ${m}, na stolu ${S.trick.length}`); }
   }
   assert(cnt[2] > 150 && cnt.o > 120, "završnica u dvoje: " + JSON.stringify(cnt));
 }
