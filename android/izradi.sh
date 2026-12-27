@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"; W=${RADNA:-/tmp/bela-apk}; M=https://repo1.maven.org/maven2/org/robolectric/android-all
 mkdir -p "$W"
-get(){ [ -s "$W/$1.jar" ] || { curl -fsSL --http1.1 -o "$W/$1.part" "$M/$1/android-all-$1.jar" && mv "$W/$1.part" "$W/$1.jar"; }; }
+get(){ [ -s "$W/$1.jar" ] || { curl -fsSL --http1.1 --retry 6 --retry-max-time 300 -o "$W/$1.part" "$M/$1/android-all-$1.jar" && mv "$W/$1.part" "$W/$1.jar"; }; }
 SDK=14-robolectric-10818077; get $SDK                       # Android 14: klase i sustavski resursi
 rm -rf "$W/o" "$W/r" "$W/a"; mkdir -p "$W/o" "$W/r" "$W/a/www/cards/hrv" "$W/a/www/fonts" "$W/t"
 (cd "$W/r" && unzip -oq "$W/$SDK.jar" resources.arsc AndroidManifest.xml && rm -f ../sys.jar && zip -0q ../sys.jar resources.arsc AndroidManifest.xml)
