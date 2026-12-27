@@ -1,0 +1,56 @@
+# Botovi igraju Belu, a sudac traži kvarove i sumnjive poteze (vidi botovi/). Pokreće se samo gumbom i ništa ne mijenja u repozitoriju.
+name: Bela, botovi
+run-name: Botovi, ${{ inputs.igra }}, ${{ inputs.trajanje }}
+on:
+  workflow_dispatch:
+    inputs:
+      trajanje:
+        description: Koliko dugo da igraju
+        type: choice
+        options: ["15 minuta", "30 minuta", "60 minuta", "3 minute"]
+        default: 30 minuta
+      igra:
+        description: Koju igru
+        type: choice
+        options: ["sve", "u četvero", "u troje", "u dvoje", "otvorena bela"]
+        default: sve
+permissions:
+  contents: read
+jobs:
+  igraj:
+    name: stol ${{ matrix.dio }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        dio: [1, 2, 3, 4, 5, 6, 7, 8]
+    env:
+      TRAJANJE: ${{ inputs.trajanje }}
+      IGRA: ${{ inputs.igra }}
+      DIO: ${{ matrix.dio }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Igraj
+        run: |
+          case "$IGRA" in "u četvero") I=4;; "u troje") I=3;; "u dvoje") I=2;; "otvorena bela") I=o;; *) I=sve;; esac
+          node botovi/igraj.js "${TRAJANJE%% *}" "$DIO" "$I"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rezultat-${{ matrix.dio }}
+          path: botovi/rezultat
+          retention-days: 30
+  izvjestaj:
+    name: izvještaj
+    needs: igraj
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: botovi/rezultat
+      - name: Izvještaj
+        run: mkdir -p botovi/rezultat && node botovi/izvjestaj.js | tee "$GITHUB_STEP_SUMMARY"

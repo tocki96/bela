@@ -23,6 +23,7 @@ Igra se u četvero, u troje, u dvoje i otvorena, protiv računala ili s prijatel
 | `sw.js` | rad bez interneta |
 | `android/` | aplikacija za Android i Bluetooth, slaže se s `android/izradi.sh` |
 | `ios/` | aplikacija za iPhone, slaže je `.github/workflows/iphone.yml` na GitHubovom Macu |
+| `botovi/` | botovi koji igraju sami i traže sumnjive poteze |
 | `test.js`, `test-solo.js`, `test-mec.js`, `test-mreza.js` | provjera pravila, računalnih igrača i mjesta za stolom na više mobitela |
 
 ## Nova verzija
@@ -33,6 +34,15 @@ Igra se u četvero, u troje, u dvoje i otvorena, protiv računala ili s prijatel
 5. Osvježi staru adresu: `./stara-adresa.sh ../za-ducan/bela`, pa spremi i repozitorij `za-ducan`.
 
 Aplikacija iz novog APK-a uzme samo igru. Ako igra treba i novi dio pisan u Javi, povećaj `LEVEL` u `MainActivity.java` i `n` u `verzija.json`, pa će tražiti instalaciju cijelog APK-a.
+
+## Botovi
+`botovi/` pušta računalne igrače da igraju sami, a sudac svaki njihov potez usporedi s ostalima na mnogo zamišljenih podjela i provjeri drži li se dogovora (vučenje aduta, mus, niz do asa, bacanje na presječen štih). Igru ne mijenja.
+
+1. Na GitHubu: **Actions → Bela, botovi → Run workflow**. Bira se trajanje i vrsta igre.
+2. Kad završi, izvještaj je na stranici tog pokretanja, a isti tekst je i u zapisu posla „izvještaj” (`gh api repos/tocki96/bela/actions/jobs/<id>/logs`).
+3. Svaki prijavljeni potez je prijedlog, a ne greška: vlasnik odluči što se mijenja.
+
+Na računalu: `node botovi/igraj.js 5` (minuta), pa `node botovi/izvjestaj.js`. Samog suca provjerava `node botovi/proba.js`.
 
 ## Stara adresa
 Do verzije 2.8 igra je bila na `tocki96.github.io/za-ducan/bela/`, u repozitoriju [za-ducan](https://github.com/tocki96/za-ducan), gdje je i povijest izmjena do tada. Ondje ostaje kopija jer aplikacije do 2.8 samo s te adrese smiju uzeti novu verziju.
