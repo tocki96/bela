@@ -228,9 +228,9 @@ assert(B.deduce(V0({ shown: [{ p: 0, cards: cs("Z 8,Z 9,Z 10") }] })).no[0][C("Z
 // protivnici aduta više nemaju: kad su već uzeli štih, svoje čuvam; dok je štiglja moguća, a partner je nešto pokazao, smijem ih vući do kraja
 {
   const T1 = red(2, "H D,H 7,Ž 7,H 8"), T2 = red(2, "H 9,H Q,Ž Q,B 7"), won = { caller: 2, done: [T1, T2], pts: [45, 0], won: [2, 0], hand: cs("H A,H 10,H K,Z 9,B 8,B 9") };
-  const lost = { caller: 2, done: [T1, T2, red(2, "Z 9,Z A,Z 8,Z K"), red(3, "Ž K,Ž 8,Ž 10,H K")], pts: [65, 15], won: [3, 1], hand: cs("H A,H 10,B 8,B 9") }, n = (o, l) => { let k = 0; for(let i = 0; i < 20; i++) k += B.suit(B.chooseCard(V0(o), l, 90)) === 0; return k; };
+  const lost = { caller: 2, done: [T1, T2, red(2, "Z 9,Z A,Z 8,Z K"), red(3, "Ž K,Ž 8,Ž 10,H K")], pts: [65, 15], won: [3, 1], hand: cs("H A,H 10,B 8,B 9") }, n = (o, l, N = 20) => { let k = 0; for(let i = 0; i < N; i++) k += B.suit(B.chooseCard(V0(o), l, 90)) === 0; return k / N; };
   for(const v of [won, lost]) assert.strictEqual(B.foeTrumps(V0(v), B.deduce(V0(v)), [1, 3]), 0);
-  for(const l of [1, 2, 2.5, 3]) assert.strictEqual(n(lost, l), 0, "čuva adute, razina " + l), assert(n(won, l) >= 14, "vuče za štiglju, razina " + l);
+  for(const l of [1, 2, 2.5, 3]) assert.strictEqual(n(lost, l), 0, "čuva adute, razina " + l), assert(n(won, l, l < 2 ? 200 : 20) >= .7, "vuče za štiglju, razina " + l);      // razina 1 vuče u oko 87 %, pa joj treba više pokušaja
 }
 // zove i bez dečka i devetke: aduti uz asa, zvanje ili par asova
 for(const h of ["H 7,H 8,H 10,H K,B A,Z 7", "H 7,H 8,H 9,H K,B 7,Z 8", "H A,H 8,H 7,B A,Z A,Ž 7", "H 7,H 8,H 10,H Q,H K,Z 7", "H 7,H Q,H K,B 7,B 8,B 9"])
@@ -254,7 +254,7 @@ for(const h of ["H 7,H 8,H 10,H K,B A,Z 7", "H 7,H 8,H 9,H K,B 7,Z 8", "H A,H 8,
 /* Svaka težina iz postavki mora postojati, a teža mora više razmišljati. */
 {
   const m = require("fs").readFileSync(__dirname + "/game.js", "utf8").match(/level: \["Težina", (\[\[.*?\]\])\]/), k = JSON.parse(m[1]).map(x => x[0]);
-  assert.deepStrictEqual(k, Object.keys(B.LEVEL).map(Number).filter(x => x >= 1).sort((a, b) => a - b));
+  assert.deepStrictEqual(k, Object.keys(B.LEVEL).map(Number).filter(x => !B.LEVEL[x].slip).sort((a, b) => a - b));
   k.forEach((x, i) => assert(!i || (B.LEVEL[x].n > B.LEVEL[k[i - 1]].n && B.LEVEL[x].b >= B.LEVEL[k[i - 1]].b)));
 }
 /* Lako: protivnici griješe, ali ne varaju ni pravila ni karte. U 300 dijeljenja moraju jasno zaostati i za razinom 1 (inače oko 30 bodova po dijeljenju). */
@@ -262,6 +262,14 @@ for(const h of ["H 7,H 8,H 10,H K,B A,Z 7", "H 7,H 8,H 9,H K,B 7,Z 8", "H A,H 8,
   let sum = 0, n = 0; while(n < 300){ const S = B.newGame(1001, n & 3), l = p => p & 1 ? .5 : 1; while(S.phase === "bid") B.bid(S, B.chooseBid(S.hands[S.turn], S.turn, S.first, !B.canPass(S), l(S.turn))); while(S.phase === "declare") B.declare(S, true); if(S.phase !== "play") continue;
     while(!S.result) if(S.phase === "trick") B.endTrick(S); else B.play(S, B.chooseCard(B.view(S, S.turn), l(S.turn)), true); n++; sum += S.result.final[0] - S.result.final[1]; }
   assert(sum > 0, "Lako nije lako: " + (sum / n).toFixed(1)); console.log(`Lako: protivnici zaostaju ${(sum / n).toFixed(0)} bodova po dijeljenju`);
+}
+/* Tko na kojoj razini griješi: na Lako i Srednje samo protivnici, na Jače i Teško su svi jednaki. Mjesto uz čovjeka ili ono koje čuva igrač koji se može vratiti (kept) nikad ne griješi. */
+{
+  const src = require("fs").readFileSync(__dirname + "/game.js", "utf8").match(/const skill = (p => \{.*\});/)[1], all = (level, n, people, kept = []) => { const ps = () => [0, 1, 2, 3].slice(0, n), side = p => n < 4 ? p : p & 1, human = p => people.includes(p), Net = { lvl: 0, kept: p => kept.includes(p) }, O = { level };
+    return ps().map(new Function("Net", "O", "ps", "side", "human", "return " + src)(Net, O, ps, side, human)).join(); };
+  assert.deepStrictEqual([1, 2, 2.5, 3].map(l => all(l, 4, [0])), ["2.5,0.5,2.5,0.5", "2.5,1.5,2.5,1.5", "2.5,2.5,2.5,2.5", "3,3,3,3"]);
+  assert.deepStrictEqual([all(2, 3, [0]), all(2, 2, [0]), all(1, 4, [0, 1]), all(2, 4, [0], [3]), all(2, 4, [0], [2])], ["2.5,1.5,1.5", "2.5,1.5", "2.5,2.5,2.5,2.5", "2.5,2.5,2.5,2.5", "2.5,1.5,2.5,1.5"]);
+  assert(B.LEVEL[.5].slip > B.LEVEL[1.5].slip && B.LEVEL[.5].off > B.LEVEL[1.5].off);
 }
 /* Dijeljenje je pravedno: svako mjesto za stolom jednako često dobije svaku kartu (granica: šansa za lažnu uzbunu je oko 1 : 100 000). */
 {
