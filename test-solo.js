@@ -85,6 +85,12 @@ for(const mode of ["3", "2"]){
   for(const h of ["H 7,H 8,H 10,H Q,H K,B 7,B 8,Z 8,Ž 9,Ž 7", "H D,H 7,H 8,B 7,B 9,Z 7,Z 8,Z 9,Ž 7,Ž 9"]) for(let i = 0; i < 12; i++) assert(G.chooseCard(V(h), i & 1 ? 1 : 2) >> 3, "adut zvaču, " + mode);
   if(n > 2) for(let i = 0; i < 12; i++) eq(G.chooseCard(V("Z A,Z 10,Z 8,H D,B 7,B 8,B 9,Ž 7,Ž 8,Ž 9", { trick: [{ p: 1, c: C("Z K") }, { p: 2, c: C("H 7") }], caller: 2, size: [10, 9, 9] }), 1), C("Z 8"));
 }
+// aduta više nitko drugi nema, a štih je već izgubljen: svoje čuvam za kraj
+for(const [mode, s] of [["3", ["H D,B 7,B 8", "H 9,B 9,Ž 7", "Ž K,Ž A,Ž 8"]], ["2", ["H D,B 7", "Ž K,Ž A"]]]){
+  const n = +mode, done = s.map(x => cs(x).map((c, p) => ({ p, c }))), hand = cs(n > 2 ? "H A,H 10,H K,Z 9,Z 8,B Q,Ž 9" : "H A,H 10,H K,Z 9,Z 8,B Q,Ž 9,Ž 10"), z = () => Array(n).fill(0), pts = z(), won = z(); pts[0] = 34; pts[1] = 15; won[0] = n - 1; won[1] = 1;
+  const V = { me: 0, mode, n, first: 0, must: false, hand, trump: 0, caller: 0, trick: [], done, pts, won, bela: -1, shown: [], decl: z(), tossed: [], size: Array(n).fill(hand.length), moved: [], up: null, down: null };
+  assert.strictEqual(B.foeTrumps(V, B.deduce(V), [1, 2].slice(0, n - 1)), 0); for(let i = 0; i < 20; i++) assert(G.chooseCard(V, [1, 2, 3][i % 3]) >> 3, "čuva adute, " + mode);
+}
 /* Potez ovisi samo o onome što igrač vidi: zamijenim skrivene karte pa mora ispasti isto. */
 const R = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 let swapped = 0;
