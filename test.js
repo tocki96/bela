@@ -187,7 +187,7 @@ assert.deepStrictEqual(B.asks(V0({ done: [gift, T4(1, "Z 10,B 7,H 9,Z D")] })), 
     let v = null; for(const c of B.legal(h[p], T, t)){ const x = sve(h.map((y, i) => i === p ? y.filter(z => z !== c) : y), T.concat([{ p, c }]), (p + 1) & 3, t, ct, P, W, dp, bp); if(!v || (p & 1 ? x[0] < v[0] : x[0] > v[0])) v = x; }
     return v;
   };
-  let n = 0; for(let i = 0; i < 250; i++){
+  let n = 0, seen; for(let i = 0; i < 250; i++){
     const S = B.newGame(1001); while(S.phase === "bid") B.bid(S, B.canPass(S) && Math.random() < .6 ? -1 : Math.random() * 4 | 0);
     while(S.phase === "declare") B.declare(S, true); if(S.phase !== "play") continue;
     while(S.phase === "play" || S.phase === "trick"){
@@ -195,6 +195,9 @@ assert.deepStrictEqual(B.asks(V0({ done: [gift, T4(1, "Z 10,B 7,H 9,Z D")] })), 
       if(S.hands[S.turn].length <= 3){
         const V = B.view(S, S.turn), bp = [i & 1 ? 20 : 0, i & 2 ? 20 : 0], tally = { fell: 0 }, h = S.hands.map(x => x.slice()), v = B.solve(h, S.trick, S.turn, S.trump, S.caller & 1, V.pts, V.won, V.declPts, bp, tally);
         assert.deepStrictEqual([v, !!tally.fell], sve(S.hands, S.trick, S.turn, S.trump, S.caller & 1, V.pts, V.won, V.declPts, bp)); assert.deepStrictEqual(h, S.hands); n++;
+        B.legal(S.hands[S.turn], S.trick, S.trump).forEach((c, k) => {      // tako pita chooseCard: ista podjela, karta po karta; ono zapamćeno za jednu ne smije vrijediti za drugu
+          const H = S.hands.map(x => x.slice()), T = S.trick.concat({ p: S.turn, c }), go = (h, again) => B.solve(h, T, B.next(S.turn), S.trump, S.caller & 1, V.pts, V.won, V.declPts, bp, null, again); H[S.turn].splice(H[S.turn].indexOf(c), 1); if(!k) seen = []; seen.push([go, H]);
+        }); const quick = seen.map(([go, H], k) => go(H, k > 0)); assert.deepStrictEqual(quick, seen.map(([go, H]) => go(H, false)), "završnica: sve karte ispadaju jednake");
       }
       const L = B.legal(S.hands[S.turn], S.trick, S.trump); B.play(S, L[Math.random() * L.length | 0], true);
     }

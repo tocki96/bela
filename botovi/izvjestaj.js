@@ -16,3 +16,4 @@ if(cases.length){
 }
 if(!all.length) put("Nema nijednog rezultata: botovi nisu ni počeli igrati.");
 console.log(out.join("\n"));
+for(const c of cases.slice(0, 400)){ const { hands, talon, up, down, trick, done, pts, won, scores, target, dealer, first, turn, bids, trump, caller, decl, declW, bela, tossed, mode } = c.S; console.error("SLUCAJ " + JSON.stringify({ ...c, S: { hands, talon, up, down, trick, done, pts, won, scores, target, dealer, first, turn, bids, trump, caller, decl, declW, bela, tossed, mode } })); }      // samo u zapis posla, za ponovno mjerenje
