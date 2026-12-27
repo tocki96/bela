@@ -290,7 +290,7 @@ for(const h of ["H 7,H 8,H 10,H K,B A,Z 7", "H 7,H 8,H 9,H K,B 7,Z 8", "H A,H 8,
     }
   }
 }
-const n = +process.argv[2] || 20, jobs = [[2, 1], [2.5, 2], [3, 2.5], [3, 1]].map(p => [__dirname + "/test-mec.js", n, ...p]).concat(["2", "3", "o"].map(m => [__dirname + "/test-solo.js", n, m]));
+const n = +process.argv[2] || 20, jobs = [[2, 1], [2.5, 2], [3, 2.5], [3, 1]].map(p => [__dirname + "/test-mec.js", n, ...p]).concat(["2", "3", "o"].map(m => [__dirname + "/test-solo.js", n, m]), [[__dirname + "/test-mreza.js"]]);
 let left = jobs.length; process.exitCode = 1;      // svaka usporedba ide u svojem procesu, da ne traje dugo
 jobs.forEach(a => require("child_process").execFile(process.execPath, a, (e, out, err) => {
   console.log(e ? err : out.trim().split("\n").pop()); if(e) left = -1;

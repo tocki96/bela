@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["claude/**"]
-    paths: ["ios/**", "*.js", "!test.js", "!test-solo.js", "!test-mec.js", "index.html", "verzija.json", ".github/workflows/iphone.yml"]
+    paths: ["ios/**", "*.js", "!test.js", "!test-solo.js", "!test-mec.js", "!test-mreza.js", "index.html", "verzija.json", ".github/workflows/iphone.yml"]
 permissions:
   contents: write
 concurrency:

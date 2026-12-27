@@ -23,7 +23,7 @@ Igra se u četvero, u troje, u dvoje i otvorena, protiv računala ili s prijatel
 | `sw.js` | rad bez interneta |
 | `android/` | aplikacija za Android i Bluetooth, slaže se s `android/izradi.sh` |
 | `ios/` | aplikacija za iPhone, slaže je `.github/workflows/iphone.yml` na GitHubovom Macu |
-| `test.js`, `test-solo.js`, `test-mec.js` | provjera pravila i računalnih igrača |
+| `test.js`, `test-solo.js`, `test-mec.js`, `test-mreza.js` | provjera pravila, računalnih igrača i mjesta za stolom na više mobitela |
 
 ## Nova verzija
 1. Povećaj broj verzije na svim mjestima koja nabroji `node test.js` i `versionCode` u `android/AndroidManifest.xml`.

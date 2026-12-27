@@ -263,10 +263,10 @@ public class MainActivity extends Activity implements Hub.Events {
       try{ server = bt.listenUsingInsecureRfcommWithServiceRecord("Bela", TABLE); }catch(IOException e){ emit("fail", 0, "host"); return; }
       final BluetoothServerSocket s = server;
       Thread t = new Thread("bela-stol"){ @Override public void run(){
-        while(true) try{
-          BluetoothSocket c = s.accept();
-          if(hub.count() >= 6) c.close(); else attach(c);
-        }catch(IOException e){ return; }            // stol je zatvoren
+        while(true){
+          BluetoothSocket c; try{ c = s.accept(); }catch(IOException e){ return; }            // stol je zatvoren
+          try{ if(hub.count() >= 6) c.close(); else attach(c); }catch(IOException e){ /* taj je odmah odustao, ostali se i dalje mogu spojiti */ }
+        }
       } };
       t.setDaemon(true); t.start();
     }
