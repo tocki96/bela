@@ -117,7 +117,7 @@ function broken(S, a){
     if(isT && !foe && p !== S.caller && other && left && S.bids.length === 4 && !led && big < 3 && !V.shown.some(s => s.p === S.caller && s.cards.includes(J))) return "zvaču na musu izbija adute";
     if(c === N && !foe && p !== S.caller && !led && !D.seen[J] && !V.shown.some(s => s.cards.includes(J)) && h.filter(x => suit(x) === t).length > 1) return "partner vodi devetku, a ne zna se tko ima dečka";
     const mine = h.filter(x => suit(x) === t), top = mine.some(m => ![...Array(8).keys()].some(r => { const x = t * 8 + r; return !D.seen[x] && power(x, t) > power(m, t); }));
-    const cut = s => !foe && left && mine.length > 2 && top && [...Array(8).keys()].filter(r => !D.seen[s * 8 + r] && others.some(q => side(S, q) !== side(S, p) && !D.no[q][s * 8 + r] && (D.known[s * 8 + r] < 0 || D.known[s * 8 + r] === q))).length < 2;      // te boje kod protivnika gotovo nema: prvo aduti, pa as
+    const cut = s => !foe && left && (mine.length > 2 || top) && [...Array(8).keys()].filter(r => !D.seen[s * 8 + r] && others.some(q => side(S, q) !== side(S, p) && !D.no[q][s * 8 + r] && (D.known[s * 8 + r] < 0 || D.known[s * 8 + r] === q))).length < 2;      // te boje kod protivnika gotovo nema, pa bi asa sjekli: odlučuje procjena
     if(!S.done.length && run.length && !run.includes(c) && !run.some(x => cut(suit(x)))) return "ima niz do asa, a ne igra asa";
   } else {
     const l0 = suit(S.trick[0].c), b = best(S.trick, t), same = h.filter(x => suit(x) === l0), enemy = S.mode === "3" && p !== S.caller ? b.p === S.caller : side(S, b.p) !== side(S, p);

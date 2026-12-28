@@ -133,10 +133,11 @@ for(const caller of [0, 1, 2, 3]) for(const h of ["Z Q,Z K,Z A,H 7,H 8,B 7,B 8,�
   assert(mus(h, { caller, forced: false }, 2).every(c => c === C("Z A")), caller + ": " + h);
   if(caller & 1) for(const forced of [true, false]) assert(mus(h, { caller, forced, trump: 2 }, 2).every(c => c !== C("Z A")), "adut: " + h);
 }
-// iznimka: zvala je naša strana, a partner je pokazao ostatak te boje, pa bi je protivnici sjekli: s najjačim i barem tri aduta prvo izbijam adute, i kao zvač i kao partner zvača
+// iznimka: zvala je naša strana, a partner je pokazao ostatak te boje, pa bi asa protivnici sjekli. S najjačim i barem tri aduta prvo ih izbijam, i kao zvač i kao partner zvača
 const pola = { shown: [{ p: 0, cards: cs("Z 7,Z 8,Z 9,Z 10") }, { p: 2, cards: cs("Z Q,Z K,Z A") }], declPts: [70, 0], forced: false };
-for(const l of [1, 2.5]) for(const caller of [0, 1, 2, 3]) for(const [h, first] of [["Z Q,Z K,Z A,H D,H 9,H 7,B 8,Ž 9", 0], ["Z Q,Z K,Z A,H D,H 9,B 7,B 8,Ž 9", 3], ["Z Q,Z K,Z A,H 9,H Q,H 7,B 8,Ž 9", 3]]){
-  const a = mus(h, { ...pola, caller }, l), led = !first && !(caller & 1) ? 0 : 3; assert(a.every(c => led ? c === C("Z A") : c >> 3 === 0), `${l} ${caller} ${h}: ${a.map(B.cardName)}`);      // protivnik zvača, premalo aduta ili bez najjačeg: as ide odmah
+const vodi = (h, caller, l) => { const a = mus(h, { ...pola, caller }, l); return [a.filter(c => c === C("Z A")).length, a.filter(c => c >> 3 === 0).length, `${l} ${caller} ${h}: ${a.map(B.cardName)}`]; };
+for(const [l, caller] of [[1, 0], [1, 1], [1, 2], [1, 3], [2, 0], [2, 2], [2.5, 2]]) for(const [h, kad] of [["Z Q,Z K,Z A,H D,H 9,H 7,B 8,Ž 9", "adut"], ["Z Q,Z K,Z A,H D,H 9,B 7,B 8,Ž 9", "procjena"], ["Z Q,Z K,Z A,H D,B 9,B 7,B 8,Ž 9", "procjena"], ["Z Q,Z K,Z A,H 9,H Q,H 7,B 8,Ž 9", "procjena"], ["Z Q,Z K,Z A,H 9,H Q,B 7,B 8,Ž 9", "as"]]){
+  const [as, adut, tko] = vodi(h, caller, l); assert(caller & 1 || kad === "as" ? as === 15 : kad === "adut" ? adut === 15 : as < 15, tko);      // protivnik zvača, ili bez najjačeg i s malo aduta: as ide odmah; inače po procjeni, a ne uvijek as
 }
 assert(mus("Z Q,Z K,Z A,H D,H 9,H 7,B 8,Ž 9", { ...pola, caller: 2, shown: [{ p: 2, cards: cs("Z Q,Z K,Z A") }] }, 2).every(c => c === C("Z A")));      // ne zna se da je ostatak kod partnera
 for(const l of [1, 2.5]) assert(mus("Z 7,Z 8,Z 9,Z 10,H D,H 9,H 7,B 8", { caller: 2, forced: false, shown: [{ p: 0, cards: cs("Z Q,Z K,Z A") }, { p: 2, cards: cs("Z 7,Z 8,Z 9,Z 10") }], declPts: [70, 0] }, l).every(c => c >> 3 === 0));      // i obrnuto: niže karte su kod mene, a as kod partnera
