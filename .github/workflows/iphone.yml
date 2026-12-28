@@ -1,10 +1,10 @@
-# Slaže Bela.ipa na GitHubovom Macu, isproba je u simulatoru iPhonea i spremi u istu granu.
+# Slaže Bela.ipa na GitHubovom Macu, isproba je u simulatoru iPhonea i spremi u istu granu. Treba samo kad se promijeni sam iPhone dio; kad se mijenja igra, dovoljan je ios/bez-maca.sh.
 name: Bela za iPhone
 on:
   workflow_dispatch:
   push:
     branches: ["claude/**"]
-    paths: ["ios/**", "*.js", "!test.js", "!test-solo.js", "!test-mec.js", "!test-mreza.js", "index.html", "verzija.json", ".github/workflows/iphone.yml"]
+    paths: ["ios/Bela.swift", "ios/Info.plist", "ios/izradi.sh", "ios/provjera.js", "icon-512.png"]
 permissions:
   contents: write
 concurrency:

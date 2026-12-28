@@ -22,14 +22,14 @@ Igra se u četvero, u troje, u dvoje i otvorena, protiv računala ili s prijatel
 | `cards.js`, `cards/` | slike karata, porijeklo i licence su u `cards/IZVOR.txt` |
 | `sw.js` | rad bez interneta |
 | `android/` | aplikacija za Android i Bluetooth, slaže se s `android/izradi.sh` |
-| `ios/` | aplikacija za iPhone, slaže je `.github/workflows/iphone.yml` na GitHubovom Macu |
+| `ios/` | aplikacija za iPhone: `ios/bez-maca.sh` u postojeću `Bela.ipa` stavi novu igru, a kad se promijeni sam iPhone dio, slaže je `.github/workflows/iphone.yml` na GitHubovom Macu |
 | `botovi/` | botovi koji igraju sami i traže sumnjive poteze |
 | `test.js`, `test-solo.js`, `test-mec.js`, `test-mreza.js` | provjera pravila, računalnih igrača i mjesta za stolom na više mobitela |
 
 ## Nova verzija
 1. Povećaj broj verzije na svim mjestima koja nabroji `node test.js` i `versionCode` u `android/AndroidManifest.xml`.
-2. Složi APK (`android/izradi.sh`). Ključ za potpis nije u repozitoriju. Bez istog ključa nova verzija ne može preko stare.
-3. Pošalji na granu `claude/...`: GitHub isproba Android u emulatoru (kad se promijeni `android/`) i iPhone u simulatoru, i spremi novu `Bela.ipa`.
+2. Složi APK (`android/izradi.sh`) i `Bela.ipa` (`ios/bez-maca.sh`). Ključ za potpis nije u repozitoriju. Bez istog ključa nova verzija ne može preko stare.
+3. Pošalji na granu `claude/...`: GitHub isproba Android u emulatoru (kad se promijeni `android/`); kad se promijeni iPhone dio u `ios/`, na Macu složi novu `Bela.ipa` i isproba je u simulatoru.
 4. Spoji u `main`, odakle se objavljuje stranica.
 5. Osvježi staru adresu: `./stara-adresa.sh ../za-ducan/bela`, pa spremi i repozitorij `za-ducan`.
 
